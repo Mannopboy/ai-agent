@@ -13,7 +13,8 @@ Talk to the owner in their own language.
 3. Never open `account.session` from a second process and never run two gateways at once: Telegram may revoke the login.
 4. Only numeric ids the owner states themselves go into the owner list. Each listed person fully controls the PC; say so before adding a second one.
 5. Do not weaken Hermes' approvals (`approvals.mode`), do not use `--yolo`, do not run the gateway as administrator.
-6. Optional parts (`KIRISHDAN-OLDIN.cmd`, which creates scheduled tasks and changes the lid setting) only when the owner asks.
+6. Start or restart Hermes only with `.\ORNATISH.cmd ishga`, never with `hermes gateway restart` from your own shell: as a child of your app it is killed when that app updates.
+7. Optional parts (`KIRISHDAN-OLDIN.cmd`, which creates scheduled tasks and changes the lid setting) only when the owner asks.
 
 ## Procedure
 

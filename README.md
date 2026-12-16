@@ -198,6 +198,7 @@ Telegram'ga kelgan kod, ikki bosqichli parol. Kod va parol hech qayerga saqlanma
 Administrator ruxsatini so'raydi [ODAM]. Nima o'zgartiradi:
 
 - Ikkita rejali vazifa yaratadi: `Hermes Before Login` va `Hermes After Login`. Hermes oddiy foydalanuvchi huquqida ishlaydi.
+- Hermes kutilmaganda o'chib qolsa, 5 daqiqa ichida o'zi qayta yonadi (`hermes gateway stop` bilan o'zingiz to'xtatgan bo'lsangiz, yoqmaydi).
 - Noutbuk tokka ulangan bo'lsa, qopqog'i yopilganda uxlamaydi. Batareyada avvalgidek uxlaydi.
 
 Windows'ga kirilmagan paytda xabar, qo'ng'iroq va buyruqlar ishlaydi, lekin oynali dasturlarni boshqarib bo'lmaydi: ish stoli hali yo'q bo'ladi.
@@ -221,7 +222,7 @@ Keyin chatdagi parolli xabarni o'chirib qo'ying. SMS kodni sizdan so'raydi, capt
 **Ikkinchi odam qo'shish.** `.\ORNATISH.cmd kirish` da ID raqamlarni vergul bilan yozing, keyin `.\ORNATISH.cmd ishga`. U odam ham kompyuteringizni
 to'liq boshqaradi.
 
-**To'xtatish:** `hermes gateway stop`. **Qayta yoqish:** `hermes gateway restart`
+**To'xtatish:** `hermes gateway stop`. **Qayta yoqish:** `.\ORNATISH.cmd ishga`
 
 **Yangilash.** Repo papkasida `git pull`, keyin `.\ORNATISH.cmd nusxa` va `.\ORNATISH.cmd ishga`. Hermes'ning o'zi: `hermes update`.
 
@@ -241,6 +242,7 @@ Avval `.\ORNATISH.cmd holat`, keyin jurnal: `%LOCALAPPDATA%\hermes\logs\gateway.
 | Qo'ng'iroqni ko'tarmaydi | jurnalda `[phone]` qatorlarini qidiring; o'sha akkaunt boshqa qurilmada band bo'lmasin; kompyuter uxlab qolmasin |
 | Nutqni noto'g'ri tushunadi | yaqinroq va aniqroq gapiring; model internetga ovoz yubormaydi, shu kompyuterda ishlaydi, shuning uchun kuchsiz protsessorda sekin |
 | Dasturga parol yozolmayapti | administrator bo'lib ochilgan oynani Hermes boshqara olmaydi; dasturni oddiy oching |
+| Hermes o'zidan o'zi o'chib qoldi | Claude yoki boshqa ilova ichidan `hermes gateway restart` qilingan bo'lsa, ilova yangilanganda birga yopiladi. `.\ORNATISH.cmd ishga` bilan yoqing; 8-bosqich qilingan bo'lsa, o'zi tiklanadi |
 | Ikki marta javob keladi | bitta akkaunt ikki kompyuterda bir xil ega bilan ishlayapti; bittasini to'xtating |
 | Javob bermay qo'ydi, AI xatosi | `hermes -z "salom"` ishlamasa, akkaunt limiti tugagan yoki kirish eskirgan: `hermes model` |
 

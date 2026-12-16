@@ -97,7 +97,11 @@ function Invoke-Ishga {
   $boshi = [DateTime]::UtcNow
   hermes gateway install --start-on-login --no-start-now
   if ($LASTEXITCODE -ne 0) { Xato "Fon xizmati o'rnatilmadi." }
-  hermes gateway restart
+  hermes gateway stop | Out-Null
+  # Shu oynadan yoqilsa, Hermes uni ochgan ilovaga (masalan Claude) bog'lanib qoladi va ilova yangilanganda birga yopiladi.
+  # Windows'ning o'zi (WMI) yoqsa, mustaqil bo'ladi.
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "wscript.exe //B //Nologo `"$HermesHome\gateway-service\Hermes_Gateway.vbs`"" }
+  if ($r.ReturnValue -ne 0) { Xato "Hermes ishga tushmadi (kod $($r.ReturnValue))." }
   foreach ($i in 1..45) {
     $u = Get-Ulanish
     if ($u -and $u.state -eq 'connected' -and ([DateTimeOffset]::Parse([string]$u.updated_at)).UtcDateTime -gt $boshi) {

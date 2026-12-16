@@ -1,7 +1,8 @@
 """Run Hermes while nobody is signed in to Windows. Started by the 'Hermes Before Login' task (at boot and every 5 minutes).
 
 As soon as the owner signs in, this copy stops and the normal one starts in the owner's own session, where it can also use
-desktop programs. Only one copy ever runs: two at once would break the Telegram login."""
+desktop programs. Only one copy ever runs: two at once would break the Telegram login.
+While the owner is signed in it only looks after the normal copy: if that one was killed, it is started again."""
 
 import ctypes
 import os
@@ -75,6 +76,16 @@ def gateway_alive() -> bool:
     return f'"{pid}"' in out.stdout and "python" in out.stdout.lower()
 
 
+def died() -> bool:
+    """The gateway is gone although nobody stopped it: its last note still says it was running. After a normal stop it says "stopped"."""
+    import json
+    try:
+        s = json.loads((HOME / "gateway_state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return s.get("gateway_state") in ("running", "starting", "degraded") and not gateway_alive()
+
+
 def run_without_admin(args: list[str]) -> int:
     """Windows gives this task administrator rights although it asks for none. Start again with an ordinary user's rights and wait."""
     class Startup(ctypes.Structure):
@@ -144,7 +155,14 @@ def main() -> None:
         log(f"TEST telegram={net} files={files} hermes={ver.returncode} {ver.stdout.splitlines()[:1]}")
         log(f"TEST user={me()} session={sid.value} level={level} signed_in={owner_signed_in()} gateway={gateway_alive()} exe={Path(exe).exists()}")
         return
-    if owner_signed_in() or gateway_alive():
+    if owner_signed_in():
+        if died():
+            time.sleep(25)                                              # not while it is being restarted on purpose
+            if died() and owner_signed_in():
+                r = subprocess.run(["schtasks", "/Run", "/TN", AFTER], capture_output=True, creationflags=NO_WINDOW)
+                log(f"Hermes had ended unexpectedly, started again, code {r.returncode}")
+        return
+    if gateway_alive():
         return
     log("nobody is signed in, starting Hermes")
     child, started = subprocess.Popen(hermes + ["run"], cwd=HOME, env=env, creationflags=NO_WINDOW), time.time()
