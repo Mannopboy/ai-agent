@@ -108,7 +108,7 @@ async def main() -> int:
             return 1
         env_set({"TG_USER_API_ID": api_id, "TG_USER_API_HASH": api_hash, "TG_USER_ALLOWED_USERS": owners, "TG_USER_HOME_CHANNEL": owners.split(",")[0]})
         print(f"\nTAYYOR: {me.first_name or ''} {'@' + me.username if me.username else ''} akkauntiga kirildi.")
-        print("Endi Hermes'ni qayta ishga tushiring (hermes gateway restart) va asosiy akkauntingizdan shu akkauntga 'salom' deb yozing.")
+        print("Endi Hermes'ni qayta ishga tushiring (.\\ORNATISH.cmd ishga) va asosiy akkauntingizdan shu akkauntga 'salom' deb yozing.")
         return 0
     except asyncio.TimeoutError:
         print("\nTelegram'ga ulanib bo'lmadi (tarmoq to'sib qo'ygan bo'lishi mumkin). Keyinroq yoki telefon internetida urining.")

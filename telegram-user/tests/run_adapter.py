@@ -20,8 +20,9 @@ sys.modules["telegram_user_plugin"] = mod
 pkg.loader.exec_module(mod)
 
 registered = {}
-names = []
-mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k)))
+names, hooks = [], {}
+mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k), register_hook=lambda n, f: hooks.update({n: f})))
+assert set(hooks) == {'pre_tool_call', 'post_tool_call'} and hooks['pre_tool_call'](tool_name='terminal', args={'command': 'rm x'})['action'] == 'block'
 assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_find_contact', 'telegram_message_contact', 'telegram_program_login', 'telegram_read_chat', 'telegram_save_login', 'telegram_voice_message'], names
 A = sys.modules["telegram_user_plugin.adapter"]
 from gateway.platform_registry import PlatformEntry, platform_registry  # noqa: E402
@@ -256,6 +257,14 @@ async def main():
     assert not ad2._owners and not await ad2.connect(), "ega ko'rsatilmasa ishga tushmasligi kerak"
     assert registered["allowlist_suppresses_pairing"] is True and registered["allowed_users_env"] == "TG_USER_ALLOWED_USERS"
     await asyncio.sleep(0.05)
+    # ulanish butunlay uzilsa gateway xabar topadi (qayta ulaydi); o'zimiz yopganda esa jim
+    told = []
+    async def told_gateway(adapter): told.append(adapter._fatal_error_code)
+    for ours in (False, True):
+        c = NS(disconnected=asyncio.get_running_loop().create_future()); ad._client, ad._fatal_error_handler = c, told_gateway
+        t = asyncio.create_task(ad._watch_link(c)); await asyncio.sleep(0.01); ad._client = None if ours else c
+        c.disconnected.set_exception(ConnectionError("x")); await t; await asyncio.sleep(0.01)
+    assert told == ["connection_lost"] and ad._fatal_error_retryable, told
     print("HAMMASI O'TDI")
 
 

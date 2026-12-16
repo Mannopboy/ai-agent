@@ -2,6 +2,8 @@
 
 
 def register(ctx):
+    from .guard import register_guard
+    register_guard(ctx)         # first: the protection must be on even if something below fails
     from .adapter import register as _register
     from .tools import register_tools
     _register(ctx)

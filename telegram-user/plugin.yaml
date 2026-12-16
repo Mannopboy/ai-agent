@@ -1,7 +1,7 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.6.0
+version: 1.7.0
 manifest_version: 2
 api_version: 1
 license: MIT

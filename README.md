@@ -217,7 +217,12 @@ Keyin chatdagi parolli xabarni o'chirib qo'ying. SMS kodni sizdan so'raydi, capt
 
 **Saqlangan loginlar:** `hermes vault list`, o'chirish: `hermes vault rm <nomi>`
 
-**Xavfli buyruqlar.** Fayl o'chirish kabi ishlarda Hermes ruxsat so'raydi: `/approve` yoki `/deny` deb yozasiz.
+**Hech narsa o'chirmaydi.** Fayl, papka, savat, disk, baza yozuvi, git ishi, saqlangan login: egasi buyursa ham o'chirish to'silgan (`guard.py`, har bir
+amal bajarilishidan oldin tekshiriladi). Ko'chirish mumkin. Faylni almashtirsa, eski nusxasi `%LOCALAPPDATA%\hermes\telegram-user\nusxalar` da qoladi.
+Bu kuchli to'siq, lekin 100% kafolat emas: ishga tushirilgan begona dastur o'z fayllarini o'chirishi mumkin, muhim narsalaringizning zaxirasi bo'lsin.
+O'chirishga ruxsat berish uchun `.env` ga qo'lda `TG_USER_ALLOW_DELETE=1` yozib, `.\ORNATISH.cmd ishga` qiling.
+
+**Boshqa xavfli buyruqlarda** Hermes ruxsat so'raydi: `/approve` yoki `/deny` deb yozasiz.
 
 **Ikkinchi odam qo'shish.** `.\ORNATISH.cmd kirish` da ID raqamlarni vergul bilan yozing, keyin `.\ORNATISH.cmd ishga`. U odam ham kompyuteringizni
 to'liq boshqaradi.
@@ -243,6 +248,7 @@ Avval `.\ORNATISH.cmd holat`, keyin jurnal: `%LOCALAPPDATA%\hermes\logs\gateway.
 | Nutqni noto'g'ri tushunadi | yaqinroq va aniqroq gapiring; model internetga ovoz yubormaydi, shu kompyuterda ishlaydi, shuning uchun kuchsiz protsessorda sekin |
 | Dasturga parol yozolmayapti | administrator bo'lib ochilgan oynani Hermes boshqara olmaydi; dasturni oddiy oching |
 | Hermes o'zidan o'zi o'chib qoldi | Claude yoki boshqa ilova ichidan `hermes gateway restart` qilingan bo'lsa, ilova yangilanganda birga yopiladi. `.\ORNATISH.cmd ishga` bilan yoqing; 8-bosqich qilingan bo'lsa, o'zi tiklanadi |
+| `holat` da Telegram ulanmagan, jurnalda `not logged in` | Telegram shu seansni bekor qilgan (masalan, *Qurilmalar* dan tugatilgan). `.\ORNATISH.cmd kirish`, keyin `.\ORNATISH.cmd ishga` |
 | Ikki marta javob keladi | bitta akkaunt ikki kompyuterda bir xil ega bilan ishlayapti; bittasini to'xtating |
 | Javob bermay qo'ydi, AI xatosi | `hermes -z "salom"` ishlamasa, akkaunt limiti tugagan yoki kirish eskirgan: `hermes model` |
 
@@ -268,6 +274,7 @@ ORNATISH.cmd / .ps1        o'rnatgich: tekshir nusxa model sozla kirish ishga ho
 KIRISHDAN-OLDIN.cmd        ixtiyoriy: Windows'ga kirilmasdan ishlash
 telegram-user/
   adapter.py               Telegram <-> Hermes, egasini tekshirish, kontaktlar
+  guard.py                 o'chirishni to'sish, eski nusxalarni saqlash
   contacts.py              kimga va qachon yozish mumkin (tasdiqlash qoidalari)
   phone.py voice.py stt.py qo'ng'iroq, ovoz, nutqni tanish
   tools.py programs.py     agent vositalari, dasturlarga login

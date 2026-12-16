@@ -45,7 +45,7 @@ Do not report success before step 10; until then say which checks were not done.
 ## Changing the code
 
 - Edit `telegram-user/` here, then `nusxa` and `ishga`. Hermes loads the copy in `%LOCALAPPDATA%\hermes\plugins\telegram-user`.
-- The owner check in `adapter.py` (`human.accepts`) and the confirmation gate in `contacts.py` (`Gate`) are the security boundary. Keep them in code, not in prompts.
+- The owner check in `adapter.py` (`human.accepts`) and the confirmation gate in `contacts.py` (`Gate`) and the no-deletion check in `guard.py` are the security boundary. Never set `TG_USER_ALLOW_DELETE` yourself. Keep them in code, not in prompts.
 - Quick tests: `python -m pytest -q telegram-user/tests`.
 - `tests/run_*.py` need Hermes' own Python: run from `%LOCALAPPDATA%\hermes\hermes-agent` with `PYTHONPATH` set to that folder and the `python.exe` of the
   `installs\*\environments\*\venv` that contains `pytgcalls`. They contact no Telegram server. `run_adapter.py` uses a temporary Hermes home.

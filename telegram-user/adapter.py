@@ -97,7 +97,7 @@ class TelegramUserAdapter(BasePlatformAdapter):
             return False
         try:
             self._client = TelegramClient(str(session_path()), self._api_id, self._api_hash, device_model="Desktop",
-                                          connection_retries=3, retry_delay=3, request_retries=3, flood_sleep_threshold=20)
+                                          connection_retries=None, retry_delay=3, request_retries=3, flood_sleep_threshold=20)
             await asyncio.wait_for(self._client.connect(), 60)
             if not await self._client.is_user_authorized():
                 await self._close()
@@ -119,12 +119,28 @@ class TelegramUserAdapter(BasePlatformAdapter):
             if not power.keep_awake():
                 logger.warning("[%s] Windows may go to sleep: the request to stay awake was refused", self.name)
             self._alarms = self._loop.create_task(self._watch_alarms())
+            self._link = self._loop.create_task(self._watch_link(self._client))
             self._wire_plugin_handlers(self._client)
             return True
         except Exception as e:  # network blocked, timeout, revoked session: the gateway retries
             logger.warning("[%s] Connect failed: %s: %s", self.name, type(e).__name__, e)
             await self._close()
             return False
+
+    async def _watch_link(self, client) -> None:
+        """Telethon keeps reconnecting by itself while the network is away. If it gives up all the same (login ended, unexpected error),
+        tell the gateway, which connects again or reports that the account must sign in."""
+        try:
+            await asyncio.shield(client.disconnected)
+            why = "closed"
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            why = type(e).__name__
+        if self._client is client:                                      # not our own shutdown
+            logger.warning("[%s] Connection to Telegram ended: %s", self.name, why)
+            self._set_fatal_error("connection_lost", f"Connection to Telegram ended: {why}", retryable=True)
+            await self._notify_fatal_error()
 
     async def _start_phone(self) -> None:
         """Calls are optional: chat keeps working when the native call library is missing or fails."""
@@ -187,8 +203,9 @@ class TelegramUserAdapter(BasePlatformAdapter):
         if tools.live is self:
             tools.live = None
             power.allow_sleep()
-        if getattr(self, "_warmup", None) is not None:
-            self._warmup.cancel()
+        for task in (getattr(self, "_warmup", None), getattr(self, "_link", None)):
+            if task is not None and task is not asyncio.current_task():
+                task.cancel()
         alarms, self._alarms = self._alarms, None
         if alarms is not None:
             alarms.cancel()
@@ -665,6 +682,9 @@ HINT = (
     "pushed to you: read it with telegram_read_chat when the owner asks. When the owner says somebody wrote and wants an answer: read the chat "
     "(or the message the owner forwarded), draft a short reply, show it as 'Shunday javob yozaymi?' and send only after approval. Never promise, "
     "agree to anything or state a fact the owner has not given you; if something is missing, ask the owner one short question. "
+    "You never delete anything on this computer, on websites or in programs, not even when the owner asks or agrees: no files, folders, recycle bin, "
+    "programs, database rows, messages, mail or saved logins. The computer blocks it; do not look for another way. Say politely in one sentence that you do not "
+    "delete things and the owner can do it themselves, and offer to move the item to a folder instead. "
     "Signing in: when the owner gives you a login and password in this chat and names a site or a program on this computer, do sign in; do not "
     "refuse or send them to settings. Website: open its sign-in page, check that the address really belongs to the site they named, then "
     "telegram_save_login, browser_vault fill, submit. Next time use the saved login without asking. Desktop program: open it, capture its "
