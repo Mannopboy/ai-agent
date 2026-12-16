@@ -85,7 +85,7 @@ function Invoke-Kirish {
   if ([Console]::IsInputRedirected) { Xato "Bu qadamni odam o'z terminalida bajaradi: kod va parol faqat unga ko'rinishi kerak." }
   Write-Host "Kerak bo'ladi: api_id va api_hash, SIZNING shaxsiy Telegram ID raqamingiz, userbot akkauntining raqami va unga keladigan kod."
   & "$plug\login.cmd"
-  if ($LASTEXITCODE -ne 0) { Xato "Kirilmadi. Qayta urinish: ORNATISH.cmd kirish" }
+  if ($LASTEXITCODE -ne 0) { Xato "Kirilmadi. Qayta urinish: .\ORNATISH.cmd kirish" }
 }
 
 function Get-Ulanish {
@@ -121,20 +121,20 @@ function Invoke-Holat {
     $n = Join-Path $plug $f.FullName.Substring($src.Length + 1)
     if (-not (Test-Path $n) -or (Get-FileHash $n).Hash -ne (Get-FileHash $f.FullName).Hash) { $bir = $false }
   }
-  Belgi $bir 'Plagin nusxalangan va shu versiya' 'ORNATISH.cmd nusxa'
-  Belgi (@($fayllar | Where-Object { -not (Test-Path (Join-Path $model $_[0])) }).Count -eq 0) 'Nutq modeli bor' 'ORNATISH.cmd model'
+  Belgi $bir 'Plagin nusxalangan va shu versiya' '.\ORNATISH.cmd nusxa'
+  Belgi (@($fayllar | Where-Object { -not (Test-Path (Join-Path $model $_[0])) }).Count -eq 0) 'Nutq modeli bor' '.\ORNATISH.cmd model'
   $lib = @(Get-ChildItem "$HermesHome\installs\*\environments\*\venv\Lib\site-packages\telethon\__init__.py" -ErrorAction SilentlyContinue).Count -gt 0
-  Belgi $lib "Kutubxonalar o'rnatilgan" 'ORNATISH.cmd sozla'
+  Belgi $lib "Kutubxonalar o'rnatilgan" '.\ORNATISH.cmd sozla'
   $mos = $h -and $lib
   if ($mos) { $mos = ([string](hermes config get stt.local.model)).Trim() -eq $model -and ([string](hermes config get tts.edge.voice)).Trim() -eq 'uz-UZ-MadinaNeural' }
-  Belgi $mos 'Sozlamalar yozilgan' 'ORNATISH.cmd sozla'
+  Belgi $mos 'Sozlamalar yozilgan' '.\ORNATISH.cmd sozla'
   $env_ = if (Test-Path "$HermesHome\.env") { Get-Content "$HermesHome\.env" -Encoding UTF8 } else { @() }
   $kalit = @('TG_USER_API_ID', 'TG_USER_API_HASH', 'TG_USER_ALLOWED_USERS' | Where-Object { $k = $_; -not ($env_ | Where-Object { $_ -match "^\s*$k\s*=\s*\S" }) }).Count -eq 0
-  Belgi ($kalit -and (Test-Path "$HermesHome\telegram-user\account.session")) 'Telegram akkauntga kirilgan' "ORNATISH.cmd kirish  (odam o'zi bajaradi)"
+  Belgi ($kalit -and (Test-Path "$HermesHome\telegram-user\account.session")) 'Telegram akkauntga kirilgan' ".\ORNATISH.cmd kirish  (odam o'zi bajaradi)"
   $u = Get-Ulanish
   $tirik = $false
   try { $tirik = [bool](Get-Process -Id (Get-Content "$HermesHome\gateway.pid" -Raw | ConvertFrom-Json).pid -ErrorAction Stop) } catch {}
-  Belgi ($tirik -and $u.state -eq 'connected') "Hermes ishlayapti va Telegram'ga ulangan" 'ORNATISH.cmd ishga'
+  Belgi ($tirik -and $u.state -eq 'connected') "Hermes ishlayapti va Telegram'ga ulangan" '.\ORNATISH.cmd ishga'
   $oldin = [bool](Get-ScheduledTask 'Hermes Before Login' -ErrorAction SilentlyContinue)
   Write-Host "$(if ($oldin) { 'OK  ' } else { '--  ' }) Windows paroli kiritilmasdan ishlash (ixtiyoriy: KIRISHDAN-OLDIN.cmd)"
   if ($script:qoldi.Count) { Write-Host "`nKeyingi qadam: $($script:qoldi[0])"; exit 1 }
