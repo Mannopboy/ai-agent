@@ -1,0 +1,47 @@
+name: telegram-user
+label: Telegram (user account)
+kind: platform
+version: 1.6.0
+manifest_version: 2
+api_version: 1
+license: MIT
+description: >
+  Gateway adapter for a dedicated Telegram USER account (MTProto via Telethon, not a bot).
+  Only private messages from the owner ids in TG_USER_ALLOWED_USERS ever reach the agent;
+  everyone else and every group/channel is dropped inside the adapter. On the owner's request the
+  agent can write to the account's contacts (telegram_message_contact).
+author: Mannopboy
+provides_tools:
+  - telegram_call_owner
+  - telegram_call_contact
+  - telegram_voice_message
+  - telegram_find_contact
+  - telegram_read_chat
+  - telegram_save_login
+  - telegram_program_login
+  - telegram_message_contact
+python_dependencies:
+  - "telethon>=1.40,<2"
+  - "py-tgcalls>=3.0.1,<4"
+  - "ntgcalls>=3.0.7,<4"
+  - "faster-whisper>=1.2.1,<2"
+  - "edge-tts>=7.2"
+  - "numpy>=2"
+requires_env:
+  - name: TG_USER_API_ID
+    description: "api_id from https://my.telegram.org (written by login.py)"
+    prompt: "api_id"
+    password: false
+  - name: TG_USER_API_HASH
+    description: "api_hash from https://my.telegram.org (written by login.py)"
+    prompt: "api_hash"
+    password: true
+  - name: TG_USER_ALLOWED_USERS
+    description: "Comma-separated numeric Telegram ids allowed to talk to the agent"
+    prompt: "Owner numeric id"
+    password: false
+optional_env:
+  - name: TG_USER_HOME_CHANNEL
+    description: "Numeric id that receives cron results"
+    prompt: "Home chat id"
+    password: false

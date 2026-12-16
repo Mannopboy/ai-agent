@@ -1,0 +1,262 @@
+"""Adapter sinovi soxta Telegram mijozi bilan. Hermes muhitining python'ida, hermes-agent papkasidan ishga tushiriladi.
+Haqiqiy Telegram'ga hech narsa yuborilmaydi."""
+import asyncio
+import importlib
+import os
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+ME, STRANGER = 1000000001, 555000111
+os.environ["HERMES_HOME"] = __import__("tempfile").mkdtemp(prefix="hermes_test_")      # haqiqiy holat faylini buzmaslik uchun
+os.environ["TG_USER_API_ID"], os.environ["TG_USER_API_HASH"] = "12345", "0" * 32
+os.environ["TG_USER_ALLOWED_USERS"] = str(ME)
+
+plug = Path(__file__).parents[1]
+pkg = importlib.util.spec_from_file_location("telegram_user_plugin", plug / "__init__.py", submodule_search_locations=[str(plug)])
+mod = importlib.util.module_from_spec(pkg)
+sys.modules["telegram_user_plugin"] = mod
+pkg.loader.exec_module(mod)
+
+registered = {}
+names = []
+mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k)))
+assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_find_contact', 'telegram_message_contact', 'telegram_program_login', 'telegram_read_chat', 'telegram_save_login', 'telegram_voice_message'], names
+A = sys.modules["telegram_user_plugin.adapter"]
+from gateway.platform_registry import PlatformEntry, platform_registry  # noqa: E402
+
+platform_registry.register(PlatformEntry(**registered))
+from gateway.config import PlatformConfig  # noqa: E402
+
+A.human.typing_delay = A.human.reading_delay = lambda *a, **k: 0
+
+
+class Client:
+    def __init__(self):
+        self.sent, self.calls, self.fail = [], 0, None
+
+    def action(self, target, what):
+        class Ctx:
+            async def __aenter__(s): return s
+            async def __aexit__(s, *a): return False
+        return Ctx()
+
+    async def send_message(self, target, text, **k):
+        if self.fail:
+            raise self.fail
+        self.sent.append((target, text))
+        return NS(id=len(self.sent))
+
+    async def send_file(self, target, path, **k):
+        self.sent.append((target, path))
+        return NS(id=len(self.sent))
+
+    async def __call__(self, req):
+        self.calls += 1
+
+
+def event(sender, text="salom", private=True, out=False, mid=1, media=None, file=None, **flags):
+    msg = NS(id=mid, message=text, media=media, file=file, date=datetime.now(tz=UTC),
+             **{k: flags.get(k) for k in ("voice", "photo", "video", "audio")})
+
+    async def dl(file=None): return b"\xff\xd8\xff\xe0" + b"0" * 64
+    msg.download_media = dl
+
+    async def get_sender(): return NS(first_name="Ega", last_name=None)
+    async def mark_read(): pass
+    return NS(sender_id=sender, chat_id=sender, is_private=private, out=out, message=msg, get_sender=get_sender, mark_read=mark_read)
+
+
+async def main():
+    ad = registered["adapter_factory"](PlatformConfig(enabled=True, extra={}))
+    ad._client, got = Client(), []
+
+    async def handle(ev): got.append(ev)
+    ad.handle_message = handle
+
+    for bad in (event(STRANGER), event(777000, "Login code: 12345"), event(ME, private=False), event(ME, out=True), event(None)):
+        await ad._on_message(bad)
+    assert got == [], "begona xabar Hermes'ga o'tdi!"
+    await ad._on_message(event(ME, "holat", mid=7))
+    await ad._on_message(event(ME, "holat", mid=7))
+    assert len(got) == 1 and got[0].text == "holat" and got[0].source.user_id == str(ME) and got[0].source.chat_type == "dm"
+    await ad._on_message(event(ME, "", mid=8))
+    assert len(got) == 1
+    big = NS(size=50 * 2**20, name="a.zip", ext=".zip", mime_type="application/zip")
+    await ad._on_message(event(ME, "mana", mid=9, media=1, file=big))
+    assert "20 MB" in got[-1].text and not got[-1].media_urls
+    doc = NS(size=10, name="hisobot.txt", ext=".txt", mime_type="text/plain")
+    await ad._on_message(event(ME, "", mid=10, media=1, file=doc))
+    assert got[-1].media_urls and Path(got[-1].media_urls[0]).exists()
+    Path(got[-1].media_urls[0]).unlink()
+
+    geo = event(ME, "", mid=11); geo.message.geo = NS(lat=41.311081, long=69.240562)
+    await ad._on_message(geo)
+    assert "41.311081" in got[-1].text
+
+    # qo'ng'iroq paytida javob ovozda; ruxsat so'rovi va uzun matn yozma ham boradi
+    class P:
+        said, rings, active, answer = [], [], True, "answered"
+        def on_call(s, uid): return s.active and uid == ME
+        def say(s, uid, t): s.said.append(t)
+        async def ring(s, uid, t): s.rings.append((uid, t)); return s.answer
+    ad._phone = ph = P()
+    assert (await ad.send(str(ME), "Balans 9908 $")).success and ph.said == ["Balans 9908 $"] and not ad._client.sent
+    await ad.send(str(ME), "rm -rf x\n\n/approve yoki /deny")
+    assert len(ad._client.sent) == 1 and "rm" not in ph.said[-1] and "yes yoki no" in ph.said[-1]
+    await ad.send(str(ME), "Uzun gap. " * 100)
+    assert len(ad._client.sent) == 1 and ph.said[-1].startswith("Uzun gap"), "qo'ng'iroqda chatga matn ketmasligi kerak"
+    n = len(ph.said); await ad.send(str(ME), "Your request was not processed. Send it again if you still want me to carry it out.")
+    assert len(ph.said) == n, "tizimning inglizcha yozuvi o'qilmasin"
+    for t in ("\U0001f4be Memory updated", "\U0001f4be Skill 'phone' updated", "Steered into current run. Your message arrives after the next tool call."):
+        await ad.send(str(ME), t); assert len(ph.said) == n, t
+    await ad.send(str(ME), "Arzimaydi, marhamat.", metadata={"notify": True}); assert len(ph.said) == n + 1; n += 1
+    await ad.send(str(ME), "This turn did not complete. Some actions may already have run; verify their effects before resending.", metadata={"notify": True})
+    assert len(ph.said) == n + 1 and "Kechirasiz" in ph.said[-1] and len(ad._client.sent) == 1
+    await ad._on_speech(STRANGER, "salom", ""); n = len(got)
+    await ad._on_speech(ME, "yes", "Oltin yopildi")
+    assert len(got) == n + 1 and got[-1].text.startswith("[Telefonda aytdi") and "Oltin yopildi" in got[-1].text and got[-1].source.user_id == str(ME)
+    # ogohlantirish: avval yozadi, keyin jiringlatadi
+    import time
+    ph.active, ph.said = False, []
+    w = {"text": "MT5 ishlamayapti", "level": "critical", "at": time.time(), "source": "supervisor"}
+    ad._client.sent.clear()
+    await ad._alarm([w])
+    assert ad._client.sent == [(ME, "MT5 ishlamayapti")] and ph.rings == [(ME, "MT5 ishlamayapti")]
+    await ad._alarm([{**w, "at": 0}])
+    assert len(ph.rings) == 1 and len(ad._client.sent) == 2, "eski ogohlantirish faqat yoziladi"
+    ph.answer = "privacy"; await ad._alarm([w])
+    assert "ruxsat bering" in ad._client.sent[-1][1]
+    ph.active = True; await ad._alarm([w])
+    assert ph.said == ["MT5 ishlamayapti"] and len(ph.rings) == 2
+    # telefon suhbati alohida sessiyada; yozma yes/no o'sha suhbatga boradi, boshqa matn oddiy chatga
+    assert got[n].source.thread_id == "telefon" and ad._asked
+    await ad._on_message(event(ME, "yes", mid=31)); assert got[-1].source.thread_id == "telefon" and not ad._asked
+    await ad._on_message(event(ME, "yes", mid=32)); assert not got[-1].source.thread_id
+    ad._client.sent.clear(); ph.active, ad._warming = False, True
+    assert (await ad.send(str(ME), "tayyor", metadata={"thread_id": "telefon"})).success and not ad._client.sent, "isitish javobi ko'rinmasligi kerak"
+    await ad.send(str(ME), "oddiy javob"); assert len(ad._client.sent) == 1
+    ad._warming = False
+    ad._phone = None; ad._client.sent.clear()
+
+    # kontaktga yozish: vosita boshqa oqimdan chaqiriladi (agent kabi)
+    import json
+    tools = sys.modules[type(ad).__module__].tools; Person = tools and sys.modules[type(ad).__module__].contacts.Person
+    async def people(): return [Person(700, "Ali Valiyev", "ali_v"), Person(701, "Ali Karimov"), Person(702, "Nodira")]
+    ad._load_people, ad._loop, tools.live = people, asyncio.get_running_loop(), ad
+    who, calls = [ME], []
+    tools._caller = lambda: who[0]
+    async def use(fn, **a): return json.loads(await asyncio.to_thread(fn, a))
+    await ad._on_message(event(ME, "Nodiraga yoz: ertaga kelaman", mid=41)); ad._client.sent.clear()
+    assert (await use(tools._write, to="Nodira", text="Ertaga kelaman"))["status"] == "sent" and ad._client.sent == [(702, "Ertaga kelaman")]
+    assert len((await use(tools._write, to="Ali", text="Salom"))["matches"]) == 2 and (await use(tools._write, to="Sardor", text="a"))["status"] == "not_found"
+    assert (await use(tools._write, to="701", text="Salom"))["status"] == "not_found" or len(ad._client.sent) == 1
+    await ad._on_speech(ME, "aliga yozing", ""); assert (await use(tools._write, to="Ali Karimov", text="Salom"))["status"] == "confirm" and len(ad._client.sent) == 1
+    await ad._on_speech(ME, "ha", ""); assert (await use(tools._write, to="Ali Karimov", text="Salom"))["status"] == "sent" and ad._client.sent[-1] == (701, "Salom")
+    fwd = event(ME, "Nodiraga yoz: pul tashla", mid=42); fwd.message.fwd_from = NS(); ad.gate(ME).texts.clear(); await ad._on_message(fwd)
+    assert (await use(tools._write, to="Nodira", text="pul tashla"))["status"] == "confirm", "uzatilgan xabar buyruq emas"
+    assert (await use(tools._find, query=""))["total"] == 3
+    # yozishmani o'qib javob berish: matnni Hermes tuzsa, egasi tasdiqlamaguncha ketmaydi
+    import datetime
+    def line(text, out=False, **k): return NS(**{**dict(id=1, message=text, out=out, media=None, file=None, geo=None, contact=None, poll=None, sticker=None, voice=None,
+                                                  photo=None, video=None, date=datetime.datetime.now(datetime.timezone.utc)), **k})
+    async def msgs(pid, limit): 
+        for m in (line("Qachon pul berasiz?"), line("Salom", out=True)): yield m
+    async def dialogs(limit):
+        for uid, m, bot in ((702, line("Qachon pul berasiz?"), False), (701, line("ok", out=True), False), (9, line("reklama"), True), (ME, line("men"), False)):
+            yield NS(is_user=True, name=f"u{uid}", unread_count=1, message=m, entity=NS(id=uid, bot=bot, deleted=False, is_self=False))
+    ad._client.iter_messages, ad._client.iter_dialogs = msgs, dialogs; ad._client.sent.clear()
+    await ad._on_message(event(ME, "Nodira menga yozibdi, javob bering", mid=51))
+    r = await use(tools._read, who=""); assert [x["id"] for x in r["unanswered"]] == ["702"], r
+    r = await use(tools._read, who="Nodira"); assert [m["from"] for m in r["messages"]] == ["this account", "them"] and "pul" in r["messages"][1]["text"]
+    d = "Assalomu alaykum, xabaringizni ko'rdim."
+    for _ in range(3): assert (await use(tools._write, to="Nodira", text=d))["status"] == "confirm"
+    await ad._on_message(event(ME, "yo'q, yubormang", mid=52)); assert (await use(tools._write, to="Nodira", text=d))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha, yuboring", mid=53)); assert (await use(tools._write, to="Nodira", text=d + " Ertaga beraman."))["status"] == "confirm" and not ad._client.sent
+    assert (await use(tools._write, to="Nodira", text=d))["status"] == "sent" and ad._client.sent == [(702, d)]
+    # login-parol: faqat ega yozgani, shifrlangan omborga
+    from agent.vault_store import get_vault_store
+    L = dict(site="https://sinov.uz/login", login="ali@sinov.uz", password="Maxfiy#1")
+    assert (await use(tools._login, **L))["status"] == "refused" and not get_vault_store().list_items()
+    await ad._on_message(event(ME, "sinov.uz ga kiring: ali@sinov.uz parol Maxfiy#1", mid=61))
+    assert (await use(tools._login, **{**L, "site": "http://sinov.uz"}))["status"] == "refused"
+    r = await use(tools._login, **L); assert r["status"] == "saved" and r["origin"] == "https://sinov.uz" and "Maxfiy" not in json.dumps(r)
+    assert get_vault_store().resolve_secret(r["handle"])["password"] == "Maxfiy#1" and (await use(tools._login, **L))["handle"] == r["handle"]
+    # dastur logini: oynaga bog'lanadi, brauzerga va boshqa dasturga yozilmaydi, natijada parol ko'rinmaydi
+    pr, typed_in = tools.programs, []
+    assert pr.key("C:/x/1cv8c.exe") == "app://1cv8c.exe" and not pr.key("chrome.exe") and not pr.key("powershell.exe") and pr.key("powershell.exe", "Sinov Kassa") == "app://powershell.exe--sinov-kassa"
+    pr.type_in = lambda sid, task, steps: typed_in.extend(steps) or ""
+    pr.current = lambda sid, task=None: ("kassa.exe", "Kassa")
+    pw = dict(login="kassir1", password="Kassa#22")
+    assert (await use(tools._program, action="save", **pw))["status"] == "refused" and (await use(tools._program, action="fill", password_element="3"))["status"] == "not_saved"
+    await ad._on_message(event(ME, "Kassaga kiring, login kassir1 parol Kassa#22", mid=62))
+    assert (await use(tools._program, action="save", **pw))["status"] == "saved"
+    r = await use(tools._program, action="fill", login_element="1", password_element="3"); assert r["status"] == "filled" and "Kassa#22" not in json.dumps(r) and typed_in == [(1, "kassir1"), (3, "Kassa#22")], r
+    pr.current = lambda sid, task=None: ("boshqa.exe", "Kassa"); assert (await use(tools._program, action="fill", password_element="3"))["status"] == "not_saved"
+    pr.current = lambda sid, task=None: ("chrome.exe", "Kassa"); assert (await use(tools._program, action="fill", password_element="3"))["status"] == "refused" and len(typed_in) == 2
+    r = await use(tools._program, action="list"); assert [x["login"] for x in r["programs"]] == ["kassir1"] and "Kassa#22" not in json.dumps(r)
+    import pathlib, os as _os
+    assert not any(b"Maxfiy#1" in f.read_bytes() for f in pathlib.Path(_os.environ["HERMES_HOME"], "vault").rglob("*") if f.is_file()), "ochiq saqlanmasin"
+    # ikkinchi ega: to'liq foydalanadi, lekin birining "ha"si boshqasinikini tasdiqlamaydi
+    TWO = 9990000002; ad._owners = frozenset({ME, TWO}); n = len(got); ad._client.sent.clear()
+    await ad._on_message(event(TWO, "Nodira menga yozibdi, javob bering", mid=71)); assert len(got) == n + 1 and got[-1].source.chat_id == str(TWO)
+    who[0] = TWO; assert (await use(tools._write, to="Nodira", text="Rahmat, ko'rdim."))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha, yuboring", mid=72)); assert (await use(tools._write, to="Nodira", text="Rahmat, ko'rdim."))["status"] == "confirm" and not ad._client.sent
+    who[0] = ME; assert (await use(tools._write, to="Nodira", text="Rahmat, ko'rdim."))["status"] == "confirm"
+    who[0] = TWO; await ad._on_message(event(TWO, "ha", mid=73)); assert (await use(tools._write, to="Nodira", text="Rahmat, ko'rdim."))["status"] == "sent"
+    assert (await use(tools._login, **L))["status"] == "refused", "boshqa ega yozgan parol"
+    async def people2(): return [Person(ME, "Birinchi"), Person(TWO, "Ikkinchi")]
+    ad._load_people, orig = people2, ad._load_people
+    assert (await use(tools._read, who="Birinchi"))["status"] == "private" and (await use(tools._write, to="Ikkinchi", text="a"))["status"] == "error"
+    ad._load_people = orig; ad._phone, old = ph, ad._phone; ph.active, ph.rings, ph.answer = False, [], "answered"
+    await ad._alarm([{**w, "to": TWO}, {**w, "text": "MT5"}]); assert [u for u, _ in ph.rings] == [TWO, ME], ph.rings
+    who[0], ad._owners, ad._phone = ME, frozenset({ME}), old
+    # kontaktga telefon va ovozli xabar
+    import numpy as np
+    class P2(P):
+        call, jobs, answer2 = None, [], {"result": "answered", "reply": "xo'p, kutaman"}
+        async def deliver(s, uid, t): s.jobs.append((uid, t)); return s.answer2
+        async def read_out(s, t): return (np.sin(np.arange(48000) / 20) * 9000).astype(np.int16)
+    files = []
+    async def send_file(uid, f, **k): files.append((uid, f.read()[:4], k["voice_note"], k["attributes"][0].voice)); return NS(id=1)
+    ad._phone = p2 = P2(); p2.active = False; ad._client.send_file = send_file; ad._client.sent.clear()
+    real, time.localtime = time.localtime, lambda *a: real(*a) if a else NS(tm_hour=14)
+    await ad._on_message(event(ME, "Nodiraga telefon qilib ayting: bugun kech qolaman", mid=81))
+    r = await use(tools._dial, to="Nodira", text="Bugun kech qolaman"); assert r["status"] == "accepted", r
+    await asyncio.gather(*ad._jobs); assert p2.jobs == [(702, "Bugun kech qolaman")] and ad._client.sent[0][0] == ME and "kutaman" in "".join(t for _, t in ad._client.sent)
+    assert (await use(tools._dial, to="Nodira", text="Ertaga pul beraman"))["status"] == "confirm" and len(p2.jobs) == 1
+    time.localtime = lambda *a: real(*a) if a else NS(tm_hour=23)
+    await ad._on_message(event(ME, "Nodiraga telefon qilib ayting: yetib keldim", mid=82)); assert (await use(tools._dial, to="Nodira", text="Yetib keldim"))["status"] == "confirm", "tunda avval so'rasin"
+    time.localtime = real; await ad._on_message(event(ME, "Nodiraga ovozli xabar yuboring: yetib keldim", mid=83))
+    assert (await use(tools._voice, to="Nodira", text="Yetib keldim"))["status"] == "sent" and files == [(702, b"OggS", True, True)]
+    assert (await use(tools._voice, text="Salom"))["status"] == "sent" and files[-1][0] == ME and (await use(tools._voice, to="Nodira", text="Men to'layman"))["status"] == "confirm"
+    del ad._client.send_file; ad._phone = old; r = await ad.send("702", "to'g'ridan-to'g'ri"); assert not r.success, "oddiy javob faqat egasiga"
+    ad._client.sent.clear()
+
+    r = await ad.send(str(ME), "Salom\n\n## Carry +129 $")
+    assert r.success and ad._client.sent == [(ME, "Salom"), (ME, "Carry +129 $")] and r.message_id == "2"
+    for target in (str(STRANGER), "@kimdir", "-100123456789", "me", ""):
+        r = await ad.send(target, "salom")
+        assert not r.success and len(ad._client.sent) == 2, target
+        assert not (await ad.send_document(target, __file__)).success
+    await ad.send_typing(str(STRANGER))
+    assert ad._client.calls == 0
+    await ad.send_typing(str(ME))
+    assert ad._client.calls == 1
+    r = await ad.send(str(ME), "y" * 9000)
+    assert r.success and all(len(t) <= 4096 for _, t in ad._client.sent)
+    ad._client.fail = A.errors.FloodWaitError(request=None, capture=33)
+    r = await ad.send(str(ME), "x")
+    assert not r.success and r.retry_after == 33 and r.retryable
+    assert (await ad.send_image_file(str(ME), __file__)).success
+
+    os.environ["TG_USER_ALLOWED_USERS"] = "*"
+    ad2 = registered["adapter_factory"](PlatformConfig(enabled=True, extra={}))
+    assert not ad2._owners and not await ad2.connect(), "ega ko'rsatilmasa ishga tushmasligi kerak"
+    assert registered["allowlist_suppresses_pairing"] is True and registered["allowed_users_env"] == "TG_USER_ALLOWED_USERS"
+    await asyncio.sleep(0.05)
+    print("HAMMASI O'TDI")
+
+
+asyncio.run(main())

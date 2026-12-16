@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+*.part
+# hech qachon repo'ga tushmasin
+.env*
+*.session
+*.session-journal
+auth.json
+vault/
+models/
+*.bin
