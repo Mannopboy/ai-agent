@@ -98,7 +98,8 @@ class TelegramUserAdapter(BasePlatformAdapter):
             return False
         try:
             self._client = TelegramClient(str(session_path()), self._api_id, self._api_hash, device_model="Desktop",
-                                          connection_retries=None, retry_delay=3, request_retries=3, flood_sleep_threshold=20)
+                                          connection_retries=None, retry_delay=3, request_retries=3, flood_sleep_threshold=20,
+                                          catch_up=True)     # messages sent while Hermes was restarting are not lost
             await asyncio.wait_for(self._client.connect(), 60)
             if not await self._client.is_user_authorized():
                 await self._close()
@@ -110,6 +111,7 @@ class TelegramUserAdapter(BasePlatformAdapter):
                 self._set_fatal_error("is_bot", "This session belongs to a bot, not a user account", retryable=False)
                 return False
             self._client.add_event_handler(self._on_message, events.NewMessage(incoming=True))
+            asyncio.get_running_loop().create_task(self._catch_up(self._client))
             self._mark_connected()
             logger.info("[%s] Connected; owners allowed: %d", self.name, len(self._owners))
             await self._start_phone()
@@ -230,8 +232,17 @@ class TelegramUserAdapter(BasePlatformAdapter):
         self._mark_disconnected()
 
     # ------------------------------------------------------------------ inbound
+    async def _catch_up(self, client) -> None:
+        """Fetch what arrived while the gateway was down (restart, network gap); _on_message drops anything too old."""
+        try:
+            await asyncio.wait_for(client.catch_up(), 120)
+        except Exception as e:
+            logger.warning("[%s] Could not fetch messages missed while offline: %s", self.name, type(e).__name__)
+
     async def _tell_owners(self, event) -> None:
         """Somebody other than the owners wrote here privately: tell the owners who and what. Nothing is answered or marked read."""
+        if human.too_old(getattr(event.message, "date", None)):
+            return
         now = time.time()
         self._told = [t for t in self._told if now - t < 3600]
         if len(self._told) >= human.NOTIFY_PER_HOUR:
@@ -262,6 +273,9 @@ class TelegramUserAdapter(BasePlatformAdapter):
             return
         msg = event.message
         if self._dedup.is_duplicate(f"{event.chat_id}:{msg.id}"):
+            return
+        if human.too_old(getattr(msg, "date", None)):          # a missed message from long ago is not answered now
+            logger.info("[%s] Skipped an owner message older than %d minutes", self.name, human.MISSED_MAX_MINUTES)
             return
         text, kind, urls, types = (msg.message or "").strip(), MessageType.TEXT, [], []
         extra = human.describe(msg)

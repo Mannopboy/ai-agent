@@ -77,3 +77,10 @@ def test_owners_told_when_somebody_else_writes(monkeypatch):
     assert h.notice("", "", "", "📷 rasm") == "📩 Noma'lum yozdi:\n[📷 rasm]"
     assert h.notice("A", "", "x" * 900).endswith("…") and len(h.notice("A", "", "x" * 900)) < 760
 
+
+def test_missed_messages_age():
+    import datetime as dt
+    now = dt.datetime(2026, 12, 19, 12, 0, tzinfo=dt.timezone.utc)
+    assert not h.too_old(None, now) and not h.too_old(now - dt.timedelta(minutes=5), now)       # qayta yonish paytidagi xabar javob oladi
+    assert h.too_old(now - dt.timedelta(minutes=h.MISSED_MAX_MINUTES + 1), now)                  # eskisi javobsiz qoladi
+

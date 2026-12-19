@@ -30,6 +30,18 @@ MEDIA = (("voice", "🎤 ovozli xabar"), ("video_note", "🎥 video xabar"), ("s
          ("video", "🎬 video"), ("document", "📎 fayl"), ("contact", "👤 kontakt"), ("geo", "📍 joylashuv"))
 
 
+MISSED_MAX_MINUTES = 60           # after a restart, older owner messages are not answered: the owner has moved on
+
+
+def too_old(sent, now=None) -> bool:
+    """Was this message sent more than MISSED_MAX_MINUTES ago? ``sent`` is Telethon's aware UTC datetime (or None)."""
+    if sent is None:
+        return False
+    import datetime as _dt
+    now = now or _dt.datetime.now(_dt.timezone.utc)
+    return (now - sent).total_seconds() > MISSED_MAX_MINUTES * 60
+
+
 def notify_others() -> bool:
     """TG_USER_NOTIFY_OTHERS=1 (the owner's own choice): tell the owners whenever somebody else writes to this account."""
     return os.environ.get("TG_USER_NOTIFY_OTHERS", "").strip().lower() in ("1", "ha", "true", "yes")
