@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections import deque
@@ -83,6 +84,12 @@ _NO = {"yoq", "yuborma", "yubormang", "yubormay", "yuvorma", "yuvormang", "kerak
        "yozma", "yozmang", "bekor", "no", "net", "boshqacha", "ozgartir", "ozgartiring"}
 
 
+def trusted() -> bool:
+    """TG_USER_TRUST_OWNER=1 (the owner's own choice): once the owner has named the person, the agent's own wording goes out without a
+    separate 'ha'. Voice and phone instructions, night-time calls and the hourly/daily limits still apply."""
+    return os.environ.get("TG_USER_TRUST_OWNER", "").strip().lower() in ("1", "ha", "true", "yes")
+
+
 def approves(text: str) -> bool:
     w = set(norm(text).split())
     return bool(w & _YES) and not w & _NO
@@ -115,7 +122,8 @@ class Gate:
             # a voice message is transcribed later, so its words are unknown here and the agent judges them
             if approves(last) or (self.spoken and not last):
                 return "ok"
-        if not ask and self.turn and not self.spoken and mentioned(p, self.texts) and dictated(text, self.texts) and len(self.fresh | {p.id}) <= 3:
+        if not ask and self.turn and not self.spoken and mentioned(p, self.texts) and (trusted() or dictated(text, self.texts)) \
+                and len(self.fresh | {p.id}) <= 3:
             return "ok"
         self.drafts[draft] = self.turn
         return "confirm"

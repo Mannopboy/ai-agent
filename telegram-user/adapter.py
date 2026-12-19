@@ -697,6 +697,14 @@ HINT = (
 )
 
 
+TRUST_HINT = (
+    " The owner has chosen to trust you with other people: when the owner names a person and tells you to write to, ask, tell or answer "
+    "them, word a short polite message in the owner's language yourself and send it at once with telegram_message_contact (or phone with "
+    "telegram_call_contact); do not ask 'yuboraymi?' first. Then tell the owner in one line exactly what you sent. Still never promise, agree "
+    "or state a fact the owner has not given you. Ask first only when the tool answers 'confirm' or it is unclear who is meant."
+)
+
+
 def register(ctx) -> None:
     import dataclasses
     from gateway.platform_registry import PlatformEntry
@@ -706,7 +714,7 @@ def register(ctx) -> None:
         required_env=["TG_USER_API_ID", "TG_USER_API_HASH", "TG_USER_ALLOWED_USERS"],
         install_hint="hermes plugins enable telegram-user", env_enablement_fn=_env_enablement,
         cron_deliver_env_var="TG_USER_HOME_CHANNEL", allowed_users_env="TG_USER_ALLOWED_USERS",
-        max_message_length=human.MAX_LEN, emoji="👤", pii_safe=False, platform_hint=HINT)
+        max_message_length=human.MAX_LEN, emoji="👤", pii_safe=False, platform_hint=HINT + (TRUST_HINT if contacts.trusted() else ""))
     known = {f.name for f in dataclasses.fields(PlatformEntry)}
     for key, value in (("allowlist_suppresses_pairing", True), ("display_tier", "minimal")):
         if key in known:

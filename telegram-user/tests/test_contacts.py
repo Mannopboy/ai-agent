@@ -30,6 +30,19 @@ def test_gate():
     g.sent.extend([100] * 15); assert g.check(ALI, "b", 200) == "limit" and g.check(ALI, "b", 100000) != "limit"
 
 
+def test_trusted_owner(monkeypatch):
+    """Egasi ishonch rejimini yoqsa: nomini aytgan odamga agent o'zi tuzgan matn ham darhol ketadi."""
+    draft = "Assalomu alaykum, bugun lidga telefon qilishga necha daqiqa kech qoldingiz?"
+    g = c.Gate(); g.heard("Aliga yozdingmi", False); g.heard("so'ra o'zidan nech kech qolgan bugun", False)
+    assert g.check(ALI, draft) == "confirm"                                         # odatiy rejim o'zgarmagan
+    monkeypatch.setenv("TG_USER_TRUST_OWNER", "1")
+    g = c.Gate(); g.heard("Aliga yozdingmi", False); g.heard("so'ra o'zidan nech kech qolgan bugun", False)
+    assert g.check(ALI, draft) == "ok" and g.check(SHOH, draft) == "confirm"         # faqat nomi aytilgan odamga
+    assert g.check(ALI, draft, kind="call:", ask=True) == "confirm"                  # tunda qo'ng'iroq baribir so'raladi
+    g.heard("Aliga yoz", True); assert g.check(ALI, "kech qolaman") == "confirm"      # ovozdan tanilgan buyruq baribir so'raladi
+    g.sent.extend([100] * 15); assert g.check(ALI, "b", 200) == "limit"
+
+
 def test_plugin_registers_its_tools():
     """Vositalar bir marta ulanmay qolgan edi: yaml'da yozilgani haqiqatan ro'yxatdan o'tishi kerak."""
     src = (Path(__file__).parents[1] / "__init__.py").read_text(encoding="utf-8")
