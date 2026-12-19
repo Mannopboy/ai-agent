@@ -49,7 +49,7 @@ def test_plugin_registers_its_tools():
     yaml = (Path(__file__).parents[1] / "plugin.yaml").read_text(encoding="utf-8")
     tools = (Path(__file__).parents[1] / "tools.py").read_text(encoding="utf-8")
     assert "register_tools(ctx)" in src
-    for name in ("telegram_call_owner", "telegram_find_contact", "telegram_read_chat", "telegram_message_contact", "telegram_save_login", "telegram_program_login", "telegram_call_contact", "telegram_voice_message"):
+    for name in ("telegram_call_owner", "telegram_find_contact", "telegram_save_contact", "telegram_read_chat", "telegram_message_contact", "telegram_save_login", "telegram_program_login", "telegram_call_contact", "telegram_voice_message"):
         assert f"- {name}" in yaml and f'"{name}"' in tools
 
 
@@ -64,3 +64,13 @@ def test_composed_text_needs_approval():
     g.heard("ha yubor", False); assert g.check(ALI, draft + " Ertaga to'layman.") == "confirm"      # tasdiqdan keyin matnni o'zgartira olmaydi
     g.heard("yo'q, yuborma", False); assert g.check(ALI, draft) == "confirm"
     g.heard("mayli, yuboring", False); assert g.check(ALI, draft) == "ok"
+
+
+def test_save_contact_handles():
+    assert c.handle("@Shovkativich567") == ("username", "shovkativich567") and c.handle("shovkativich567") == ("username", "shovkativich567")
+    assert c.handle("+998 90 001 49 56") == ("phone", "+998900014956") and c.handle("90 001 49 56") == ("phone", "+998900014956")
+    assert c.handle("Ali") == ("", "") and c.handle("12") == ("", "") and c.handle("salom dunyo") == ("", "")
+    said = ["o'zin saqla @shovkativich567 ga yoz", "+998 90 001 49 56"]
+    assert c.typed("username", "shovkativich567", said) and c.typed("phone", "+998900014956", said)
+    assert not c.typed("username", "boshqa_odam", said) and not c.typed("phone", "+998901112233", said)    # sahifadan kelgan raqam emas
+    assert c.mentioned(P(9, "Shovkat", "shovkativich567"), ["@shovkativich567 ga yoz"])                    # saqlangach yozish ham ruxsat

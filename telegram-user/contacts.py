@@ -8,6 +8,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
+SAVES_PER_DAY = 20                  # new contacts a day: adding many strangers quickly gets an account restricted
 PER_HOUR, PER_DAY = 15, 40          # Telegram restricts accounts that write to many people quickly
 _CYR = dict(zip("абвгдезийклмнопрстуфхцъыьэқғҳў", ["a", "b", "v", "g", "d", "e", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t",
                                                   "u", "f", "x", "s", "", "i", "", "e", "q", "g", "h", "o"]))
@@ -63,6 +64,26 @@ def mentioned(p: Person, texts) -> bool:
     first = [w for w in norm(p.name).split() if len(w) >= 3]
     ends = ("", "ga", "ka", "qa", "ni", "ning", "dan", "bilan", "cha", "jon", "jonga", "aka", "akaga", "opa", "opaga", "gayam", "gaham")
     return any(s == w + e for w in first for e in ends for s in said)
+
+
+def handle(text: str) -> tuple[str, str]:
+    """('username', 'ali_v') / ('phone', '+998901112233') / ('', '') for what the owner gave to save a new contact."""
+    t = (text or "").strip()
+    if re.fullmatch(r"@?[A-Za-z][A-Za-z0-9_]{4,31}", t):
+        return "username", t.lstrip("@").lower()
+    digits = re.sub(r"\D", "", t)
+    if re.fullmatch(r"\+?[\d\s()-]{9,20}", t) and 9 <= len(digits) <= 15:
+        return "phone", "+" + ("998" + digits if len(digits) == 9 else digits)
+    return "", ""
+
+
+def typed(kind: str, value: str, texts) -> bool:
+    """Did the owner type this username or phone themselves (not a web page or a file)?"""
+    joined = " ".join(texts)
+    if kind == "username":
+        return value in set(norm(joined.replace("@", " ")).split())
+    digits = re.sub(r"\D", "", joined)
+    return kind == "phone" and value[-9:] in digits
 
 
 def dictated(text: str, texts) -> bool:

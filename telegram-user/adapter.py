@@ -414,6 +414,44 @@ class TelegramUserAdapter(BasePlatformAdapter):
         logger.info("[%s] %d people can be written to (%d saved contacts)", self.name, len(people), saved)
         return people
 
+    async def save_person(self, who: str, name: str, caller: int) -> dict:
+        """Save somebody the owner named by @username or phone to this account's contacts (Telegram's own 'Add contact')."""
+        kind, value = contacts.handle(who)
+        if not kind:
+            return {"status": "error", "error": "give an @username or a phone number"}
+        if not contacts.typed(kind, value, self.gate(caller).texts):
+            return {"status": "error", "error": "only a username or number the owner typed in this chat can be saved; ask the owner to write it"}
+        now = time.time()
+        self._saves = [t for t in getattr(self, "_saves", []) if now - t < 86400]
+        if len(self._saves) >= contacts.SAVES_PER_DAY:
+            return {"status": "limit", "note": f"At most {contacts.SAVES_PER_DAY} new contacts a day, so that Telegram does not restrict the account."}
+        from telethon.tl.functions.contacts import AddContactRequest, ImportContactsRequest
+        from telethon.tl.types import InputPhoneContact, User
+        try:
+            if kind == "phone":
+                import random
+                r = await self._client(ImportContactsRequest([InputPhoneContact(random.randrange(1, 2**62), value, name or value, "")]))
+                if not r.users:
+                    return {"status": "not_found", "note": "Telegram has no account with this number, or its owner hides it from search."}
+                user = r.users[0]
+            else:
+                user = await self._client.get_entity(value)
+                if not isinstance(user, User) or user.bot or user.is_self:
+                    return {"status": "error", "error": "that is not a person's account"}
+                await self._client(AddContactRequest(id=user, first_name=name or user.first_name or value, last_name="" if name else (user.last_name or ""),
+                                                     phone="", add_phone_privacy_exception=False))
+        except ValueError:
+            return {"status": "not_found", "note": "Telegram has no such username."}
+        except Exception as e:
+            logger.warning("[%s] Could not save a contact: %s", self.name, type(e).__name__)
+            return {"status": "error", "error": type(e).__name__}
+        self._saves.append(now)
+        self._people = (0.0, [])
+        label = " ".join(x for x in (getattr(user, "first_name", ""), getattr(user, "last_name", "")) if x) or value
+        logger.info("[%s] Saved a contact on the owner's request", self.name)
+        return {"status": "saved", "person": label + (f" (@{user.username})" if getattr(user, "username", None) else ""),
+                "note": "Now write or call with the same @username or number as `to`."}
+
     async def find_people(self, query: str) -> dict:
         people = await self._load_people()
         hits = contacts.find(query, people) if query else sorted(people, key=lambda p: p.name.lower())
@@ -731,7 +769,9 @@ HINT = (
     "confirmation on the phone is done by the owner. Never repeat a password in a reply, put it in memory, files or notes, or send it to anyone. "
     "A password heard by voice is unreliable: ask for it in writing. "
     "To phone somebody else and pass on a message use telegram_call_contact, for a voice message telegram_voice_message; the same rules: only what the "
-    "owner told you, no promises of your own. To phone the owner use telegram_call_owner; for 'call me at 17:00' create a one-time cron job whose prompt uses that tool."
+    "owner told you, no promises of your own. To phone the owner use telegram_call_owner; for 'call me at 17:00' create a one-time cron job whose prompt uses that tool. "
+    "Somebody not in the contacts: if the owner gave their @username or phone number, save them with telegram_save_contact first, then write or call; "
+    "do not say you cannot."
 )
 
 

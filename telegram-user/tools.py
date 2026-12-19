@@ -23,6 +23,11 @@ WRITE_DESC = ("Send a Telegram text message from this account to ONE of its cont
               "needs something you do not know, ask the owner instead of guessing. Do not pretend to be the owner or a human. If the result has status 'confirm', nothing was sent: read the person's full name and the exact text "
               "back to the owner, and after they agree call again with exactly the same `to` and `text`. With 'several', ask which one is meant "
               "and then pass that person's id. Say it was sent only when the status is 'sent'.")
+SAVE = "telegram_save_contact"
+SAVE_DESC = ("Save a new person to this Telegram account's contacts by the @username or phone number the owner has just typed, so that "
+             "telegram_message_contact / telegram_call_contact can reach them. Use it when the owner wants to write to or call somebody who is not "
+             "in the contacts yet; then write or call as usual. `name` is how to save them (the owner's words; may be empty). Only a username or "
+             "number the owner typed in this chat is accepted. 'not_found': Telegram has no such account, or its owner hides it from search.")
 LOGIN = "telegram_save_login"
 LOGIN_DESC = ("Keep a website login the owner has just written in this chat in the encrypted vault on this computer, so that browser_vault action=fill can "
               "sign in with it. Use it when the owner gives a login and password and wants to be signed in. `site` is the full address (https://...) of the "
@@ -165,6 +170,13 @@ def _write(args, **_):
     return _ask(lambda ad: ad.write_person(to, text, me))
 
 
+def _save(args, **_):
+    who, name, me = str((args or {}).get("who") or "").strip(), str((args or {}).get("name") or "").strip(), _caller()
+    if not who:
+        return _out(status="error", error="who is required")
+    return _ask(lambda ad: ad.save_person(who, name, me))
+
+
 def _dial(args, **_):
     to, text, me = str((args or {}).get("to") or "").strip(), str((args or {}).get("text") or "").strip(), _caller()
     if not to or not text:
@@ -198,4 +210,5 @@ def register_tools(ctx) -> None:
         password="Only for save, exactly as the owner typed it.", login_element="fill: number of the login field.", password_element="fill: number of the password field.")
     add(FIND, FIND_DESC, "🔎", _find, [], query="Name, @username or phone number; may be empty.")
     add(READ, READ_DESC, "💬", _read, [], who="One person: name, @username, phone number or id; may be empty.")
+    add(SAVE, SAVE_DESC, "📇", _save, ["who"], who="@username or phone number exactly as the owner typed it.", name="Name to save; may be empty.")
     add(WRITE, WRITE_DESC, "✉️", _write, ["to", "text"], to="One person: name, @username, phone number or id.", text="The exact message text.")
