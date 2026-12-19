@@ -74,3 +74,20 @@ def test_save_contact_handles():
     assert c.typed("username", "shovkativich567", said) and c.typed("phone", "+998900014956", said)
     assert not c.typed("username", "boshqa_odam", said) and not c.typed("phone", "+998901112233", said)    # sahifadan kelgan raqam emas
     assert c.mentioned(P(9, "Shovkat", "shovkativich567"), ["@shovkativich567 ga yoz"])                    # saqlangach yozish ham ruxsat
+
+
+def test_tools_register_without_clashes():
+    """`add(name, ...)` parametri bilan bir xil nomli maydon plaginni butunlay o'chirib qo'ygan edi (2026-12-19)."""
+    import types
+    root = Path(__file__).parents[1]
+    pkg = types.ModuleType("tgu_t"); pkg.__path__ = [str(root)]; sys.modules["tgu_t"] = pkg
+    for m in ("programs", "spool", "tools"):
+        spec = importlib.util.spec_from_file_location(f"tgu_t.{m}", root / f"{m}.py"); mod = importlib.util.module_from_spec(spec)
+        sys.modules[f"tgu_t.{m}"] = mod; spec.loader.exec_module(mod)
+    got = []
+
+    class Ctx:
+        def register_tool(self, **kw): got.append(kw["name"])
+    sys.modules["tgu_t.tools"].register_tools(Ctx())
+    assert "telegram_save_contact" in got and len(got) == len(set(got)) >= 9
+
