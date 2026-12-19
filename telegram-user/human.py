@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import random
 import re
 
@@ -21,6 +22,32 @@ def parse_ids(raw: str) -> frozenset[int]:
 def accepts(sender_id, is_private: bool, is_outgoing: bool, owners: frozenset[int]) -> bool:
     """Only an owner, only in a private chat, only incoming."""
     return bool(owners) and is_private and not is_outgoing and isinstance(sender_id, int) and sender_id in owners
+
+
+TELEGRAM_SERVICE = 777000          # login codes come from here: never passed on
+NOTIFY_PER_HOUR = 60                # a busy hour of other people's messages must not flood the owners
+MEDIA = (("voice", "🎤 ovozli xabar"), ("video_note", "🎥 video xabar"), ("sticker", "stiker"), ("photo", "📷 rasm"),
+         ("video", "🎬 video"), ("document", "📎 fayl"), ("contact", "👤 kontakt"), ("geo", "📍 joylashuv"))
+
+
+def notify_others() -> bool:
+    """TG_USER_NOTIFY_OTHERS=1 (the owner's own choice): tell the owners whenever somebody else writes to this account."""
+    return os.environ.get("TG_USER_NOTIFY_OTHERS", "").strip().lower() in ("1", "ha", "true", "yes")
+
+
+def should_notify(sender_id, is_private: bool, is_outgoing: bool, owners: frozenset[int]) -> bool:
+    """A private incoming message from a real person who is not an owner (and not Telegram's own service chat)."""
+    return (notify_others() and bool(owners) and is_private and not is_outgoing and isinstance(sender_id, int)
+            and sender_id not in owners and sender_id != TELEGRAM_SERVICE)
+
+
+def notice(name: str, username: str, text: str, media: str = "") -> str:
+    """'📩 Diyora (@zakhidova_d) yozdi: ...' — what the owners see."""
+    who = (name or "Noma'lum") + (f" (@{username})" if username else "")
+    body = "\n".join(x for x in (media and f"[{media}]", (text or "").strip()) if x) or "[bo'sh xabar]"
+    if len(body) > 700:
+        body = body[:700].rstrip() + "…"
+    return f"📩 {who} yozdi:\n{body}"
 
 
 def bubbles(text: str) -> list[str]:

@@ -75,6 +75,7 @@ class TelegramUserAdapter(BasePlatformAdapter):
         self._client: Any = None
         self._dedup = MessageDeduplicator(max_size=1000, ttl_seconds=600)
         self._ignored: set[int] = set()
+        self._told: list[float] = []                    # times the owners were told that somebody else wrote
         self._phone: Any = None
         self._alarms: Optional[asyncio.Task] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -229,9 +230,32 @@ class TelegramUserAdapter(BasePlatformAdapter):
         self._mark_disconnected()
 
     # ------------------------------------------------------------------ inbound
+    async def _tell_owners(self, event) -> None:
+        """Somebody other than the owners wrote here privately: tell the owners who and what. Nothing is answered or marked read."""
+        now = time.time()
+        self._told = [t for t in self._told if now - t < 3600]
+        if len(self._told) >= human.NOTIFY_PER_HOUR:
+            return
+        try:
+            who = await event.get_sender()
+            if who is None or getattr(who, "bot", False) or getattr(who, "is_self", False):
+                return
+            msg = event.message
+            media = next((label for attr, label in human.MEDIA if getattr(msg, attr, None)), "")
+            name = " ".join(x for x in (getattr(who, "first_name", ""), getattr(who, "last_name", "")) if x)
+            text = human.notice(name, getattr(who, "username", "") or "", msg.message or "", media)
+            self._told.append(now)
+            for owner in sorted(self._owners):
+                await self._client.send_message(owner, text, parse_mode=None, link_preview=False)
+            logger.info("[%s] Told the owners that somebody wrote", self.name)
+        except Exception as e:
+            logger.warning("[%s] Could not tell the owners about a message: %s", self.name, type(e).__name__)
+
     async def _on_message(self, event) -> None:
         sender = event.sender_id
         if not human.accepts(sender, bool(event.is_private), bool(event.out), self._owners):
+            if human.should_notify(sender, bool(event.is_private), bool(event.out), self._owners):
+                asyncio.get_running_loop().create_task(self._tell_owners(event))
             if event.is_private and sender not in self._ignored and len(self._ignored) < 500:
                 self._ignored.add(sender)
                 logger.info("[%s] Ignored a private message from a non-owner", self.name)      # no id, no text

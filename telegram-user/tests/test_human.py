@@ -62,3 +62,18 @@ def test_is_english():
 def test_is_notice():
     for t in ("\U0001f4be Memory updated", "\U0001f4be Skill 'phone-calls' patched", "Steered into current run (iteration 2/90).", "Still working — 3 min", "Context compressed"): assert h.is_notice(t), t
     for t in ("Balans 9908 $", "Balans kamaydi", "MT5 ishlamayapti", "Skrinshot tayyor, yuboryapman", "Oltin savdosi yopildi, zarar 70 $", "Memory haqida yozib qo'ydim"): assert not h.is_notice(t), t
+
+
+def test_owners_told_when_somebody_else_writes(monkeypatch):
+    owners = frozenset({ME})
+    assert not h.should_notify(42424242, True, False, owners)                       # odatiy holatda o'chiq
+    monkeypatch.setenv("TG_USER_NOTIFY_OTHERS", "1")
+    assert h.should_notify(42424242, True, False, owners)
+    assert not h.should_notify(ME, True, False, owners)                             # egasining o'zi emas
+    assert not h.should_notify(42424242, False, False, owners)                      # guruh emas
+    assert not h.should_notify(42424242, True, True, owners)                        # o'zimiz yozgani emas
+    assert not h.should_notify(h.TELEGRAM_SERVICE, True, False, owners)             # kirish kodlari hech kimga ketmaydi
+    assert h.notice("Diyora", "zakhidova_d", "Salom") == "📩 Diyora (@zakhidova_d) yozdi:\nSalom"
+    assert h.notice("", "", "", "📷 rasm") == "📩 Noma'lum yozdi:\n[📷 rasm]"
+    assert h.notice("A", "", "x" * 900).endswith("…") and len(h.notice("A", "", "x" * 900)) < 760
+
