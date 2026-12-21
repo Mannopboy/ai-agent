@@ -60,7 +60,7 @@ Jami vaqt asosan yuklab olishga ketadi: birinchi o'rnatishda bir necha gigabayt 
 **B. AI qilsin.** Claude Code, Codex yoki shunga o'xshash, kompyuteringizda buyruq bajara oladigan agentni oching va shuni yuboring:
 
 ```text
-https://github.com/Mannopboy/hermes-telegram-userbot reposini shu kompyuterga klon qil, AGENTS.md va README.md ni o'qi
+https://github.com/Mannopboy/ai-agent reposini shu kompyuterga klon qil, AGENTS.md va README.md ni o'qi
 va Hermes userbotni oxirigacha o'rnat. [ODAM] deb belgilangan qadamlarda to'xtab, menga aynan nima qilishimni ayt.
 Parol, kod va kalitlarni mendan chatda so'rama.
 ```
@@ -126,11 +126,11 @@ hermes -z "Faqat 'tayyor' deb javob ber"
 ## 4-bosqich. Bu repo'ni olish [IKKALASI]
 
 ```powershell
-git clone https://github.com/Mannopboy/hermes-telegram-userbot.git "$HOME\hermes-telegram-userbot"
+git clone https://github.com/Mannopboy/ai-agent.git "$HOME\ai-agent"
 ```
 
 ```powershell
-cd "$HOME\hermes-telegram-userbot"
+cd "$HOME\ai-agent"
 ```
 
 `git` bo'lmasa: GitHub sahifasida *Code > Download ZIP*, papkani oching va terminalni o'sha papkada oching.
@@ -306,7 +306,7 @@ qo'ng'iroq qiladi, ko'tarilmasa yozib yuboradi.
 Tez sinovlar (Hermes kerak emas): `python -m pytest -q telegram-user/tests`
 
 Sinalgan: Windows 11 Pro, Hermes v1.0.3. Plagin Hermes'ning ichki qismlaridan foydalanadi, shuning uchun yangi versiyada nimadir buzilsa,
-[Issues](https://github.com/Mannopboy/hermes-telegram-userbot/issues) ga jurnaldan xato qatorini yozing (kalit va raqamlarsiz).
+[Issues](https://github.com/Mannopboy/ai-agent/issues) ga jurnaldan xato qatorini yozing (kalit va raqamlarsiz).
 
 Nutq modeli: [islomov/rubaistt_v2_medium](https://huggingface.co/islomov/rubaistt_v2_medium) (Apache-2.0), `int8` nusxasi
 [Mavlyudabegim/rubaistt-medium-int8-ct2](https://huggingface.co/Mavlyudabegim/rubaistt-medium-int8-ct2); tokenizer

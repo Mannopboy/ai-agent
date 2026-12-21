@@ -7,7 +7,7 @@ To'liq odam uchun qo'llanma: [README.md](README.md). AI uchun qisqa qoidalar: [A
 > **Eng oson yo'l (AI o'rnatadi):** Claude Code, Codex yoki kompyuteringizda buyruq bajara oladigan agentni oching va shuni yuboring:
 >
 > ```text
-> https://github.com/Mannopboy/hermes-telegram-userbot reposini shu kompyuterga klon qil, ORNAT.md ni o'qib
+> https://github.com/Mannopboy/ai-agent reposini shu kompyuterga klon qil, ORNAT.md ni o'qib
 > agentni oxirigacha o'rnat. [ODAM] deb belgilangan qadamlarda to'xtab, menga aynan nima qilishimni ayt.
 > Avval mendan qaysi rejim — bot yoki userbot — kerakligini so'ra. Parol, kod, token va kalitlarni chatda so'rama.
 > ```
@@ -80,11 +80,11 @@ Provayderni tanlang, kiring, modelni tanlang (`claude-sonnet-5-5` bilan sinalgan
 ## 4. Repo'ni olish [IKKALASI]
 
 ```powershell
-git clone https://github.com/Mannopboy/hermes-telegram-userbot.git "$HOME\hermes-telegram-userbot"
+git clone https://github.com/Mannopboy/ai-agent.git "$HOME\ai-agent"
 ```
 
 ```powershell
-cd "$HOME\hermes-telegram-userbot"
+cd "$HOME\ai-agent"
 ```
 
 ## 5. O'rnatish (plagin, model, kutubxona) [IKKALASI]
