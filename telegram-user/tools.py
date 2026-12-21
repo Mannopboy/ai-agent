@@ -55,6 +55,11 @@ DIAL_DESC = ("Phone ONE contact of this Telegram account and pass on a message a
              "owner and call again after a yes. 'accepted': the call is under way or waits until the owner's own call ends; the result reaches the owner by itself.")
 VOICE_DESC = ("Send `text` as a Telegram voice message (spoken by your own voice). With `to`: to ONE contact, only when the owner asks for a voice message to that "
               "person; same confirmation rules as telegram_message_contact. Without `to`: to the owner you are talking with. Say it was sent only when the status is 'sent'.")
+LEARN = "telegram_learn_voice"
+LEARN_DESC = ("Learn the owner's own voice (voiceprint, ADR-009) from a voice message THEY sent, so that on calls the agent can tell the owner's voice from other "
+              "people in the room and ignore the others. Use ONLY when the owner asks ('ovozimni o'rgan', 'meni ovozimdan tani'). It reads the owner's most recent "
+              "voice message; status 'no_voice' means ask them to send one (10-15 seconds of speech) first and try again. 'off' means the voiceprint library is not "
+              "installed. It learns nothing on its own and is only a soft helper — it never blocks the owner.")
 # everything else Telegram allows (ADR-008): the owner never hears "I have no tool". Only two limits: nothing is deleted, and acting on others needs a yes.
 MEDIA, DOWNLOAD, FORWARD, EDIT = "telegram_send_media", "telegram_download_media", "telegram_forward", "telegram_edit_message"
 REACT, PIN, MEMBERS, SEARCH, INFO, MOD = ("telegram_react", "telegram_pin", "telegram_chat_members", "telegram_search",
@@ -244,6 +249,10 @@ def _voice(args, **_):
     return _ask(lambda ad: ad.voice_person(to, text, me))
 
 
+def _learn(args, **_):
+    return _ask(lambda ad: ad.learn_voice(_caller()))
+
+
 def _flag(args, key: str) -> bool:
     return str((args or {}).get(key) or "").strip().lower() in ("1", "true", "yes", "ha", "ha'")
 
@@ -355,6 +364,7 @@ def register_tools(ctx) -> None:
         add(CALL, CALL_DESC, "📞", _call, ["text"], text="What to say aloud, in the owner's language: 1-3 short plain sentences.")
         add(DIAL, DIAL_DESC, "☎️", _dial, ["to", "text"], to="One person: name, @username, phone number or id.", text="What to tell them, as you would say it to them.")
         add(VOICE, VOICE_DESC, "🎙️", _voice, ["text"], text="The exact words to speak.", to="One person; leave out to send it to the owner.")
+        add(LEARN, LEARN_DESC, "🗣️", _learn, [])
     add(LOGIN, LOGIN_DESC, "🔐", _login, ["site", "login", "password"], site="https://... address of the sign-in page.", login="Email, phone or username.",
         password="Exactly as the owner typed it.")
     add(PROGRAM, PROGRAM_DESC, "🔑", _program, ["action"], action="list, save, fill or forget.", login="Login name; only for save, or to choose one of several.",

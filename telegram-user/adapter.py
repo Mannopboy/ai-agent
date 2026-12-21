@@ -481,6 +481,27 @@ class TelegramUserAdapter(BasePlatformAdapter):
         hits = contacts.find(query, people) if query else sorted(people, key=lambda p: p.name.lower())
         return {"status": "ok" if hits else "not_found", "total": len(people), "matches": [{"id": str(p.id), "name": p.label()} for p in hits[:50]]}
 
+    async def learn_voice(self, caller: int) -> dict:
+        """Learn the owner's voice (ADR-009) from the latest voice message they sent, so calls can tell it from others."""
+        from . import media, speaker
+        if not speaker.available():
+            return {"status": "off", "note": "Ovoz izi o'chiq. `pip install resemblyzer` qilingach, 'ovozimni o'rgan' deng."}
+        if self._client is None or not caller:
+            return {"status": "error", "error": "Telegram account is not connected in this process"}
+        try:
+            msgs = await self._client.get_messages(caller, limit=20)
+        except Exception as e:
+            return {"status": "error", "error": f"{type(e).__name__}: {e}"[:200]}
+        vm = next((m for m in msgs if getattr(m, "voice", None) and not m.out and (m.file.size or 0) < 5 * 2**20), None)
+        if vm is None:
+            return {"status": "no_voice", "note": "Yaqinda ovozli xabaringiz topilmadi. Menga 10-15 soniya gapirib ovozli xabar yuboring, keyin 'ovozimni o'rgan' deng."}
+        pcm = await asyncio.to_thread(media.decode_pcm, await vm.download_media(file=bytes), media.STT_RATE)
+        r = await asyncio.to_thread(speaker.enroll, media.level(pcm))
+        if not r.get("ok"):
+            return {"status": "failed", "note": r.get("note", "o'rganib bo'lmadi")}
+        return {"status": "learned", "samples": r["samples"],
+                "note": "Ovozingizni o'rgandim. Qo'ng'iroqlarda sizni xonadagi boshqa ovozlardan ajrataman. Yana ovozli xabar bilan takrorlasangiz aniqligi oshadi."}
+
     async def _line(self, m, voices: list) -> dict:
         """One message of a chat as plain data; the newest few voice messages are transcribed on this laptop."""
         text, f = (m.message or "").strip(), m.file if m.media is not None else None

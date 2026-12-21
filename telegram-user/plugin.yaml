@@ -1,7 +1,7 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.9.0
+version: 1.10.0
 manifest_version: 2
 api_version: 1
 license: MIT
@@ -13,12 +13,15 @@ description: >
   every group/channel message is dropped inside the adapter. On the owner's explicit request the agent can do
   whatever Telegram allows — read/post, send/download media, forward, edit its own messages, react, pin, list
   members, search, and group admin (promote/ban/title/invite) — with only two limits: nothing is ever deleted,
-  and acting on others needs the owner's confirmation.
+  and acting on others needs the owner's confirmation. Optionally (ADR-009) it can learn the owner's own voice
+  and, on calls, tell it from other people in the room — a soft helper, off unless 'resemblyzer' is installed
+  (pip install resemblyzer; pulls in torch) and the owner has run telegram_learn_voice.
 author: Mannopboy
 provides_tools:
   - telegram_call_owner
   - telegram_call_contact
   - telegram_voice_message
+  - telegram_learn_voice
   - telegram_find_contact
   - telegram_save_contact
   - telegram_list_chats
@@ -71,3 +74,11 @@ optional_env:
     description: "BotFather token, only when TG_USER_MODE=bot (written by login.py)"
     prompt: "Bot token"
     password: true
+  - name: TG_USER_VOICE_SAME
+    description: "Voiceprint (ADR-009): cosine at/above which a call voice is the owner's (default 0.75)"
+    prompt: "Voiceprint 'same' threshold"
+    password: false
+  - name: TG_USER_VOICE_MAYBE
+    description: "Voiceprint (ADR-009): cosine below which a call voice is treated as someone else (default 0.62)"
+    prompt: "Voiceprint 'other' threshold"
+    password: false

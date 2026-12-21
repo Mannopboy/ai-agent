@@ -25,8 +25,8 @@ mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_plat
 assert set(hooks) == {'pre_tool_call', 'post_tool_call'} and hooks['pre_tool_call'](tool_name='terminal', args={'command': 'rm x'})['action'] == 'block'
 assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_chat_info', 'telegram_chat_members',
                          'telegram_download_media', 'telegram_edit_message', 'telegram_find_contact', 'telegram_forward',
-                         'telegram_list_chats', 'telegram_message_contact', 'telegram_moderate', 'telegram_pin',
-                         'telegram_post_chat', 'telegram_program_login', 'telegram_react', 'telegram_read_chat',
+                         'telegram_learn_voice', 'telegram_list_chats', 'telegram_message_contact', 'telegram_moderate',
+                         'telegram_pin', 'telegram_post_chat', 'telegram_program_login', 'telegram_react', 'telegram_read_chat',
                          'telegram_read_chat_feed', 'telegram_save_contact', 'telegram_save_login', 'telegram_search',
                          'telegram_send_media', 'telegram_voice_message'], names
 # bot rejimi: qo'ng'iroq va shaxsiy kontakt vositalari yo'q; kanal/guruh va umumiy amallar (media, edit, react, pin, members, moderate) bor
@@ -321,6 +321,31 @@ async def main():
     assert (await use(tools._mod, chat="Nodira", action="nosuch"))["status"] == "error"
     # o'chirish vositasi umuman yo'q
     assert not any("delete" in n or "remove" in n for n in names), names
+
+    # ADR-009: ovoz izi (voiceprint) — yordamchi filtr. O'chiq bo'lsa hech narsa qilmaydi; ega/boshqa/ishonchsizni ajratadi; o'chirmaydi
+    import math
+    sp = importlib.import_module("telegram_user_plugin.speaker")
+    assert sp.verify(np.zeros(16000, np.int16)) == ("off", 0.0), "resemblyzer yo'q — off"
+
+    class VP:                                   # soxta enkoder: pcm ichidagi burchakdan birlik vektor yasaydi
+        def embed_utterance(self, wav):
+            a = float(np.asarray(wav, float).reshape(-1)[0]) * (math.pi / 2)
+            return np.array([math.cos(a), math.sin(a)], np.float32)
+    sp.set_encoder(VP())
+    try:
+        assert sp.available() and not sp.enrolled(), "o'rganmaguncha enrolled emas"
+        assert sp.verify(np.zeros(16000, np.int16)) == ("off", 0.0), "o'rganmaguncha off"
+        owner, unsure, other = np.zeros(16000, np.int16), np.full(16000, 16590, np.int16), np.full(16000, 32000, np.int16)
+        r = sp.enroll(owner); assert r["ok"] and r["samples"] == 1, r
+        assert sp.enrolled()
+        assert sp.verify(owner)[0] == "owner", sp.verify(owner)
+        assert sp.verify(other)[0] == "other", sp.verify(other)
+        assert sp.verify(unsure)[0] == "unsure", sp.verify(unsure)
+        assert sp.verify(np.zeros(100, np.int16)) == ("off", 0.0), "juda qisqa ovoz baholanmaydi"
+        assert sp.enroll(np.zeros(100, np.int16))["ok"] is False, "qisqa ovozdan o'rganmaydi"
+    finally:
+        sp.set_encoder(None)                    # holatni tozalab haqiqiy holatga qaytaramiz
+    assert sp.verify(np.zeros(16000, np.int16)) == ("off", 0.0) and not sp.enrolled()
 
     os.environ["TG_USER_ALLOWED_USERS"] = "*"
     ad2 = registered["adapter_factory"](PlatformConfig(enabled=True, extra={}))

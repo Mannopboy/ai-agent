@@ -50,6 +50,7 @@ class Call:
         self.drafting: Optional[asyncio.Task] = None
         self.pending: Optional[np.ndarray] = None       # being recognised right now
         self.guest, self.notes, self.thinking = False, [], False        # guest: somebody who is not an owner; only listened to, never obeyed
+        self.vp_drops, self.vp_off = 0, False       # voiceprint (ADR-009): consecutive 'not the owner' drops; fail open after a few
         self.busy = self.asked = self.closing = False
         self.ended = asyncio.Event()
         self.tasks: list[asyncio.Task] = []
@@ -195,6 +196,9 @@ class Phone:
             await asyncio.to_thread(media.has_speech, np.zeros(media.STT_RATE, np.int16))
             if self._stt == self._local_stt:
                 await asyncio.to_thread(stt.transcribe, np.zeros(media.STT_RATE, np.int16))     # loads the model and its first-use buffers
+            from . import speaker
+            if speaker.enrolled():
+                await asyncio.to_thread(speaker.embed, np.zeros(media.STT_RATE, np.int16))       # load the voiceprint model while it rings
         except Exception as e:
             logger.warning("[phone] speech model: %s: %s", type(e).__name__, e)
 
@@ -393,6 +397,22 @@ class Phone:
         pcm = media.level(pcm)
         if not await asyncio.to_thread(media.has_speech, pcm):
             return ""
+        if not call.guest and not call.vp_off:          # voiceprint (ADR-009): drop a clearly different voice in the room
+            try:
+                from . import speaker
+                verdict, vsc = await asyncio.to_thread(speaker.verify, pcm)
+            except Exception:
+                verdict, vsc = "off", 0.0
+            if verdict == "other":
+                call.vp_drops += 1
+                if call.vp_drops >= 3:                  # kept rejecting: a bad print must not deafen the owner
+                    call.vp_off = True
+                    logger.info("[phone] voiceprint kept rejecting (%.2f); trusting the line for the rest of the call", vsc)
+                else:
+                    logger.info("[phone] voice not the owner's (%.2f), ignored", vsc)
+                    return ""
+            elif verdict in ("owner", "unsure"):
+                call.vp_drops = 0
         raw = await self._stt(pcm)
         if raw and raw != stt.UNCLEAR:
             call.loud = max(call.loud, min(peak, 8000))
