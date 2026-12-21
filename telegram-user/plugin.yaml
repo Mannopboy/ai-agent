@@ -17,6 +17,9 @@ provides_tools:
   - telegram_voice_message
   - telegram_find_contact
   - telegram_save_contact
+  - telegram_list_chats
+  - telegram_read_chat_feed
+  - telegram_post_chat
   - telegram_read_chat
   - telegram_save_login
   - telegram_program_login

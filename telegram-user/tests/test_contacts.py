@@ -49,7 +49,7 @@ def test_plugin_registers_its_tools():
     yaml = (Path(__file__).parents[1] / "plugin.yaml").read_text(encoding="utf-8")
     tools = (Path(__file__).parents[1] / "tools.py").read_text(encoding="utf-8")
     assert "register_tools(ctx)" in src
-    for name in ("telegram_call_owner", "telegram_find_contact", "telegram_save_contact", "telegram_read_chat", "telegram_message_contact", "telegram_save_login", "telegram_program_login", "telegram_call_contact", "telegram_voice_message"):
+    for name in ("telegram_call_owner", "telegram_find_contact", "telegram_save_contact", "telegram_list_chats", "telegram_read_chat_feed", "telegram_post_chat", "telegram_read_chat", "telegram_message_contact", "telegram_save_login", "telegram_program_login", "telegram_call_contact", "telegram_voice_message"):
         assert f"- {name}" in yaml and f'"{name}"' in tools
 
 
@@ -89,5 +89,17 @@ def test_tools_register_without_clashes():
     class Ctx:
         def register_tool(self, **kw): got.append(kw["name"])
     sys.modules["tgu_t.tools"].register_tools(Ctx())
-    assert "telegram_save_contact" in got and len(got) == len(set(got)) >= 9
+    assert {"telegram_save_contact", "telegram_list_chats", "telegram_read_chat_feed", "telegram_post_chat"} <= set(got) and len(got) == len(set(got)) >= 12
+
+
+def test_post_to_group_needs_the_owner_to_name_it(monkeypatch):
+    """ADR-007: guruh/kanalga yozish ham kontaktga yozish qoidalari bilan — nomi aytilmagan joyga yozilmaydi."""
+    group = P(-100123, "Ish guruhi", "ish_guruhi")
+    g = c.Gate(); g.heard("ish guruhiga yoz: majlis 15:00 da", False)
+    assert g.check(group, "Majlis 15:00 da", kind="post:") == "ok"                 # egasi aytgan matn
+    assert g.check(group, "Majlis bekor qilindi", kind="post:") == "confirm"        # model o'zi tuzgan matn — tasdiq kerak
+    monkeypatch.setenv("TG_USER_TRUST_OWNER", "1")
+    assert g.check(group, "Majlis bekor qilindi", kind="post:") == "ok"             # ishonch rejimida nomi aytilgani yetarli
+    assert g.check(P(-100999, "Boshqa kanal", ""), "salom", kind="post:") == "confirm"
+    assert c.find("ish guruhi", [group]) == [group] and c.find("@ish_guruhi", [group]) == [group]
 
