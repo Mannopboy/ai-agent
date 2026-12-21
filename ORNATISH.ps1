@@ -83,7 +83,8 @@ function Invoke-Sozla {
 function Invoke-Kirish {
   Sarlavha 'Userbot akkauntiga kirish'
   if ([Console]::IsInputRedirected) { Xato "Bu qadamni odam o'z terminalida bajaradi: kod va parol faqat unga ko'rinishi kerak." }
-  Write-Host "Kerak bo'ladi: api_id va api_hash, SIZNING shaxsiy Telegram ID raqamingiz, userbot akkauntining raqami va unga keladigan kod."
+  Write-Host "Avval rejim so'raladi: 1) userbot (alohida SIM + api_id/api_hash + kod) yoki 2) bot (BotFather tokeni + api_id/api_hash)."
+  Write-Host "Ikkala rejimga ham: api_id va api_hash (my.telegram.org) va SIZNING shaxsiy Telegram ID raqamingiz kerak."
   & "$plug\login.cmd"
   if ($LASTEXITCODE -ne 0) { Xato "Kirilmadi. Qayta urinish: .\ORNATISH.cmd kirish" }
 }
@@ -133,8 +134,14 @@ function Invoke-Holat {
   if ($mos) { $mos = ([string](hermes config get stt.local.model)).Trim() -eq $model -and ([string](hermes config get tts.edge.voice)).Trim() -eq 'uz-UZ-MadinaNeural' }
   Belgi $mos 'Sozlamalar yozilgan' '.\ORNATISH.cmd sozla'
   $env_ = if (Test-Path "$HermesHome\.env") { Get-Content "$HermesHome\.env" -Encoding UTF8 } else { @() }
-  $kalit = @('TG_USER_API_ID', 'TG_USER_API_HASH', 'TG_USER_ALLOWED_USERS' | Where-Object { $k = $_; -not ($env_ | Where-Object { $_ -match "^\s*$k\s*=\s*\S" }) }).Count -eq 0
-  Belgi ($kalit -and (Test-Path "$HermesHome\telegram-user\account.session")) 'Telegram akkauntga kirilgan' ".\ORNATISH.cmd kirish  (odam o'zi bajaradi)"
+  function Test-EnvKey([string]$k) { [bool]($env_ | Where-Object { $_ -match "^\s*$k\s*=\s*\S" }) }
+  $bot = [bool]($env_ | Where-Object { $_ -match '^\s*TG_USER_MODE\s*=\s*bot\s*$' })
+  $kalit = (Test-EnvKey 'TG_USER_API_ID') -and (Test-EnvKey 'TG_USER_API_HASH') -and (Test-EnvKey 'TG_USER_ALLOWED_USERS')
+  if ($bot) {
+    Belgi ($kalit -and (Test-EnvKey 'TG_USER_BOT_TOKEN')) 'Telegram botga kirilgan (bot rejimi)' ".\ORNATISH.cmd kirish  (odam o'zi bajaradi)"
+  } else {
+    Belgi ($kalit -and (Test-Path "$HermesHome\telegram-user\account.session")) 'Telegram akkauntga kirilgan (userbot rejimi)' ".\ORNATISH.cmd kirish  (odam o'zi bajaradi)"
+  }
   $u = Get-Ulanish
   $tirik = $false
   try { $tirik = [bool](Get-Process -Id (Get-Content "$HermesHome\gateway.pid" -Raw | ConvertFrom-Json).pid -ErrorAction Stop) } catch {}

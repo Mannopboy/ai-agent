@@ -23,7 +23,22 @@ registered = {}
 names, hooks = [], {}
 mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k), register_hook=lambda n, f: hooks.update({n: f})))
 assert set(hooks) == {'pre_tool_call', 'post_tool_call'} and hooks['pre_tool_call'](tool_name='terminal', args={'command': 'rm x'})['action'] == 'block'
-assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_find_contact', 'telegram_message_contact', 'telegram_program_login', 'telegram_read_chat', 'telegram_save_login', 'telegram_voice_message'], names
+assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_chat_info', 'telegram_chat_members',
+                         'telegram_download_media', 'telegram_edit_message', 'telegram_find_contact', 'telegram_forward',
+                         'telegram_list_chats', 'telegram_message_contact', 'telegram_moderate', 'telegram_pin',
+                         'telegram_post_chat', 'telegram_program_login', 'telegram_react', 'telegram_read_chat',
+                         'telegram_read_chat_feed', 'telegram_save_contact', 'telegram_save_login', 'telegram_search',
+                         'telegram_send_media', 'telegram_voice_message'], names
+# bot rejimi: qo'ng'iroq va shaxsiy kontakt vositalari yo'q; kanal/guruh va umumiy amallar (media, edit, react, pin, members, moderate) bor
+os.environ["TG_USER_MODE"] = "bot"
+bot_names, bot_reg = [], {}
+mod.register(NS(register_tool=lambda **k: bot_names.append(k['name']), register_platform=lambda **k: bot_reg.update(k), register_hook=lambda n, f: None))
+assert sorted(bot_names) == ['telegram_chat_info', 'telegram_chat_members', 'telegram_download_media', 'telegram_edit_message',
+                             'telegram_forward', 'telegram_list_chats', 'telegram_moderate', 'telegram_pin', 'telegram_post_chat',
+                             'telegram_program_login', 'telegram_react', 'telegram_read_chat_feed', 'telegram_save_login',
+                             'telegram_search', 'telegram_send_media'], bot_names
+assert bot_reg["label"] == "Telegram (bot)", bot_reg.get("label")
+del os.environ["TG_USER_MODE"]
 A = sys.modules["telegram_user_plugin.adapter"]
 from gateway.platform_registry import PlatformEntry, platform_registry  # noqa: E402
 
@@ -251,6 +266,61 @@ async def main():
     r = await ad.send(str(ME), "x")
     assert not r.success and r.retry_after == 33 and r.retryable
     assert (await ad.send_image_file(str(ME), __file__)).success
+
+    # ADR-008: media, forward, edit, react, pin, members, search, chat_info, moderate — hamma amal vosita, faqat o'chirish/tasdiq chegarasi
+    ad._client.fail = None; ad._client.sent.clear()
+    rec2 = []
+
+    async def _rec(name, *a, **k): rec2.append((name, a, k))
+    async def _parts(target, search="", limit=0):
+        return [NS(id=900, first_name="A", last_name="B", username="ab", deleted=False),
+                NS(id=901, first_name="C", last_name=None, username=None, deleted=False)]
+    async def _gent(pid): return NS(title="Ish guruhi", broadcast=False, megagroup=True, participants_count=7, admin_rights=None, creator=True, username="g")
+    async def _gie(pid): return NS(id=pid)
+    async def _getmsgs(target, ids=None, **k):
+        async def _dl(file=None): return (str(file) + "/pic.jpg") if file else "pic.jpg"
+        return NS(id=ids or 1, media=1, download_media=_dl)
+    async def _smsgs(pid, **k):
+        for m in (line("hisobot tayyor", id=55), line("rahmat", id=56, out=True)): yield m
+    ad._client.get_participants, ad._client.get_entity, ad._client.get_input_entity = _parts, _gent, _gie
+    ad._client.get_messages, ad._client.iter_messages = _getmsgs, _smsgs
+    for nm in ("forward_messages", "edit_message", "pin_message", "unpin_message", "send_read_acknowledge", "edit_permissions", "edit_admin"):
+        setattr(ad._client, nm, (lambda name: (lambda *a, **k: _rec(name, *a, **k)))(nm))
+    # fayl yuborish: egasiga — tasdiqsiz; kontaktga — tasdiq, keyin "ha" dan so'ng ketadi
+    assert (await use(tools._media, path=__file__))["status"] == "sent" and ad._client.sent[-1][0] == ME
+    ad.gate(ME).texts.clear()
+    assert (await use(tools._media, to="Nodira", path=__file__))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha", mid=91))
+    assert (await use(tools._media, to="Nodira", path=__file__))["status"] == "sent" and ad._client.sent[-1][0] == 702
+    # forward / edit / pin: tasdiq → "ha" → bajariladi
+    ad.gate(ME).texts.clear()
+    assert (await use(tools._forward, from_chat="Ali Valiyev", message_id="5", to="Nodira"))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha", mid=92))
+    assert (await use(tools._forward, from_chat="Ali Valiyev", message_id="5", to="Nodira"))["status"] == "sent"
+    ad.gate(ME).texts.clear()
+    assert (await use(tools._edit, chat="Nodira", message_id="5", text="yangi"))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha", mid=93))
+    assert (await use(tools._edit, chat="Nodira", message_id="5", text="yangi"))["status"] == "edited"
+    ad.gate(ME).texts.clear()
+    assert (await use(tools._pin, chat="Nodira", message_id="5"))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha", mid=94))
+    assert (await use(tools._pin, chat="Nodira", message_id="5"))["status"] == "pinned"
+    # reaksiya (tasdiqsiz), a'zolar, qidiruv, chat ma'lumoti — o'qish/yengil
+    assert (await use(tools._react, chat="Nodira", message_id="5", emoji="\U0001f44d"))["status"] == "ok"
+    rm = await use(tools._members, chat="Nodira"); assert rm["status"] == "ok" and rm["total"] == 2 and len(rm["members"]) == 2
+    rs = await use(tools._search, chat="Nodira", query="hisobot"); assert rs["status"] == "ok" and [m["id"] for m in rs["matches"]] == [55, 56]
+    ri = await use(tools._info, chat="Nodira"); assert ri["status"] == "ok" and ri["type"] == "group" and ri["i_am_admin"] is True
+    rd = await use(tools._download, chat="Nodira", message_id="5"); assert rd["status"] == "ok" and rd["path"].endswith("pic.jpg")
+    # moderate: mute yengil (tasdiqsiz); ban og'ir (tasdiq → "ha" → ok)
+    assert (await use(tools._mod, chat="Nodira", action="mute"))["status"] == "ok"
+    ad.gate(ME).texts.clear()
+    assert (await use(tools._mod, chat="Nodira", action="ban", user="Ali Valiyev"))["status"] == "confirm"
+    await ad._on_message(event(ME, "ha", mid=95))
+    rb = await use(tools._mod, chat="Nodira", action="ban", user="Ali Valiyev"); assert rb["status"] == "ok" and rb["action"] == "ban"
+    assert ("edit_permissions", (702, 700), {"view_messages": False}) in rec2, rec2
+    assert (await use(tools._mod, chat="Nodira", action="nosuch"))["status"] == "error"
+    # o'chirish vositasi umuman yo'q
+    assert not any("delete" in n or "remove" in n for n in names), names
 
     os.environ["TG_USER_ALLOWED_USERS"] = "*"
     ad2 = registered["adapter_factory"](PlatformConfig(enabled=True, extra={}))

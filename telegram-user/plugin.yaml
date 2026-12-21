@@ -1,15 +1,19 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.7.0
+version: 1.9.0
 manifest_version: 2
 api_version: 1
 license: MIT
 description: >
-  Gateway adapter for a dedicated Telegram USER account (MTProto via Telethon, not a bot).
-  Only private messages from the owner ids in TG_USER_ALLOWED_USERS ever reach the agent;
-  everyone else and every group/channel is dropped inside the adapter. On the owner's request the
-  agent can write to the account's contacts (telegram_message_contact).
+  Gateway adapter for a dedicated Telegram account via MTProto (Telethon). Two modes, chosen at setup
+  (TG_USER_MODE): 'user' is a full userbot (calls, contacts, groups/channels); 'bot' is a BotFather bot
+  (owner chat, computer control, posting to groups/channels it admins — no calls, no contacts, no history).
+  Only private messages from the owner ids in TG_USER_ALLOWED_USERS ever reach the agent; everyone else and
+  every group/channel message is dropped inside the adapter. On the owner's explicit request the agent can do
+  whatever Telegram allows — read/post, send/download media, forward, edit its own messages, react, pin, list
+  members, search, and group admin (promote/ban/title/invite) — with only two limits: nothing is ever deleted,
+  and acting on others needs the owner's confirmation.
 author: Mannopboy
 provides_tools:
   - telegram_call_owner
@@ -24,6 +28,16 @@ provides_tools:
   - telegram_save_login
   - telegram_program_login
   - telegram_message_contact
+  - telegram_send_media
+  - telegram_download_media
+  - telegram_forward
+  - telegram_edit_message
+  - telegram_react
+  - telegram_pin
+  - telegram_chat_members
+  - telegram_search
+  - telegram_chat_info
+  - telegram_moderate
 python_dependencies:
   - "telethon>=1.40,<2"
   - "py-tgcalls>=3.0.1,<4"
@@ -49,3 +63,11 @@ optional_env:
     description: "Numeric id that receives cron results"
     prompt: "Home chat id"
     password: false
+  - name: TG_USER_MODE
+    description: "'user' (full userbot, default) or 'bot' (BotFather bot: owner chat + channel posting, no calls/contacts)"
+    prompt: "Mode (user/bot)"
+    password: false
+  - name: TG_USER_BOT_TOKEN
+    description: "BotFather token, only when TG_USER_MODE=bot (written by login.py)"
+    prompt: "Bot token"
+    password: true

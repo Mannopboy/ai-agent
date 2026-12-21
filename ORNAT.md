@@ -1,0 +1,163 @@
+# ORNAT.md — bitta fayl bilan 0 dan 100% gacha (bot yoki userbot)
+
+Bu **bitta** fayl Telegram agentini kompyuteringizga to'liq o'rnatish uchun yetarli. Agentga Telegram'dan
+yoziladi yoki qo'ng'iroq qilinadi, u esa ishni shu kompyuterda bajaradi va o'zbekcha javob beradi.
+To'liq odam uchun qo'llanma: [README.md](README.md). AI uchun qisqa qoidalar: [AGENTS.md](AGENTS.md).
+
+> **Eng oson yo'l (AI o'rnatadi):** Claude Code, Codex yoki kompyuteringizda buyruq bajara oladigan agentni oching va shuni yuboring:
+>
+> ```text
+> https://github.com/Mannopboy/hermes-telegram-userbot reposini shu kompyuterga klon qil, ORNAT.md ni o'qib
+> agentni oxirigacha o'rnat. [ODAM] deb belgilangan qadamlarda to'xtab, menga aynan nima qilishimni ayt.
+> Avval mendan qaysi rejim — bot yoki userbot — kerakligini so'ra. Parol, kod, token va kalitlarni chatda so'rama.
+> ```
+
+---
+
+## 1. Qaysi rejim? — BITTASINI TANLANG [ODAM]
+
+| | 🤖 **bot** | 👤 **userbot** |
+|---|---|---|
+| Egasi bilan shaxsiy suhbat (matn, ovoz, rasm) | ✅ | ✅ |
+| Kompyuterni boshqarish (fayl, dastur, brauzer, sayt/dastur logini) | ✅ | ✅ |
+| Faqat ro'yxatdagi egalarga javob | ✅ | ✅ |
+| **Qo'ng'iroq** (ovozli telefon: ko'tarish, qilish) | ❌ | ✅ |
+| **Istalgan kontaktga o'zi yozish/qo'ng'iroq** | ❌ (bot birinchi yoza olmaydi) | ✅ |
+| **Kanal/guruhga post qilish** | ⚠️ faqat bot admin qilingan joy | ✅ a'zo bo'lgan joy |
+| **Kanal/guruh tarixini o'qish, ro'yxatini ko'rish** | ❌ (bot tarixni o'qiy olmaydi) | ✅ |
+| Alohida SIM va telefon-kod bilan kirish | ❌ kerak emas | ✅ kerak |
+| `api_id` / `api_hash` (my.telegram.org) | ⚠️ **baribir kerak** | ✅ kerak |
+| BotFather tokeni | ✅ kerak | ❌ |
+| Telegram flood/cheklov xavfi | kam | bor (ko'p yozsa) |
+
+**Ikkala rejimda ham** egasi so'raganda Telegram ruxsat bergan hamma amal vosita bo'ladi — agent hech qachon «vositam yo'q» demaydi: fayl/rasm/ovoz yuborish va yuklab olish, uzatish (forward), o'z xabarini tahrirlash, reaksiya, pin, a'zolar ro'yxati, qidiruv va guruh admin amallari (mute, taklif havolasi, nom, promote, ban…). **Faqat ikki chegara:** hech narsa **o'chirilmaydi** va boshqalarga ta'sir qiladigan amal **egasi tasdig'idan** keyin bajariladi. (Bot rejimida eski xabarni yuklab olish, tarix qidiruvi va o'qiy olmagan chatdan forward ishlamaydi — vosita buni ochiq aytadi.)
+
+**Qanday tanlash:**
+- **«Faqat o'zim uchun, hech kimga yozmasin, qo'ng'iroq shart emas»** → 🤖 **bot** (xavfsizroq, alohida SIM kerak emas).
+- **«Men uchun telefon qilsin, odamlarga yozsin, kanal/guruhni o'qisin»** → 👤 **userbot** (to'liq).
+
+> ⚠️ Ikkala rejim ham `api_id`/`api_hash` talab qiladi (Telethon shuni so'raydi). Bot rejimining ustunligi: alohida SIM/telefon-kod kerak emas, Telegram floodga cheklamaydi, begonaga o'zi yoza olmaydi.
+
+> ⚠️ Egasi qilib yozilgan odam kompyuteringizni **to'liq boshqaradi**. Faqat o'zingizni (ishonchli odamni) yozing.
+
+## Kerak bo'ladi
+
+- Windows 10/11 (64-bit), ≥8 GB xotira, 15 GB bo'sh joy, internet.
+- AI akkaunt: Claude, ChatGPT (Codex), OpenRouter yoki Hermes qo'llaydigan boshqasi.
+- `api_id` va `api_hash`: <https://my.telegram.org> → *API development tools* (ikkala rejimga ham).
+- SIZNING shaxsiy Telegram ID raqamingiz: asosiy akkauntdan [@userinfobot](https://t.me/userinfobot) ga `/start`.
+- 🤖 **bot** rejimi uchun: [@BotFather](https://t.me/BotFather) da `/newbot` bilan yaratilgan bot va uning **tokeni**.
+- 👤 **userbot** rejimi uchun: **alohida** Telegram akkaunt va raqam (asosiy akkauntingiz emas).
+
+---
+
+## 2. Hermes'ni o'rnatish [IKKALASI]
+
+PowerShell (administrator kerak emas):
+
+```powershell
+iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+```
+
+Bu manzil `403` bersa, GitHub nusxasi:
+
+```powershell
+iex (irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1)
+```
+
+Xabarlashuv platformalari (Telegram, Discord) so'ralsa — **o'tkazib yuboring** (biz o'z plaginimizni ishlatamiz).
+**Tekshirish:** yangi terminalda `hermes --version`.
+
+## 3. AI akkauntni ulash [ODAM]
+
+```powershell
+hermes model
+```
+
+Provayderni tanlang, kiring, modelni tanlang (`claude-sonnet-5-5` bilan sinalgan; telefon uchun tez model yaxshi).
+**Tekshirish:** `hermes -z "Faqat 'tayyor' deb javob ber"` → `tayyor`.
+
+## 4. Repo'ni olish [IKKALASI]
+
+```powershell
+git clone https://github.com/Mannopboy/hermes-telegram-userbot.git "$HOME\hermes-telegram-userbot"
+```
+
+```powershell
+cd "$HOME\hermes-telegram-userbot"
+```
+
+## 5. O'rnatish (plagin, model, kutubxona) [IKKALASI]
+
+```powershell
+.\ORNATISH.cmd nusxa
+```
+
+```powershell
+.\ORNATISH.cmd model
+```
+
+```powershell
+.\ORNATISH.cmd sozla
+```
+
+- `nusxa` — plaginni `%LOCALAPPDATA%\hermes\plugins\telegram-user` ga qo'yadi.
+- `model` — o'zbekcha nutq modelini yuklaydi (~780 MB; uzilsa davom etadi).
+- `sozla` — kutubxonalar (10–20 daqiqa) va sozlamalar.
+
+**Tekshirish:** `.\ORNATISH.cmd holat` — birinchi 5 qator `OK`.
+
+## 6. Kirish — REJIM shu yerda tanlanadi [ODAM]
+
+```powershell
+.\ORNATISH.cmd kirish
+```
+
+Avval **rejim** so'raladi (`1` = userbot, `2` = bot), keyin `api_id`, `api_hash` (ko'rinmaydi) va sizning ID raqamingiz.
+Keyin rejimga qarab:
+
+- 🤖 **bot (2):** BotFather **tokeni** (ko'rinmaydi). Tugagach, **botni Telegram'da ochib, unga `/start` bosing** — shundagina bot sizga yoza oladi. Kanalga post qildirmoqchi bo'lsangiz, botni o'sha kanalga **admin** qiling.
+- 👤 **userbot (1):** userbot akkauntining **telefon raqami**, Telegram'ga kelgan **kod**, 2FA **parol** (ko'rinmaydi).
+
+**Tekshirish:** `TAYYOR: ... kirildi`. ⚠️ Kod, parol va tokenni hech kimga, AI'ga ham yubormang.
+
+## 7. Ishga tushirish va sinash [IKKALASI]
+
+```powershell
+.\ORNATISH.cmd ishga
+```
+
+```powershell
+.\ORNATISH.cmd holat
+```
+
+`Hammasi joyida` chiqqach, sinang:
+
+- 🤖 **bot:** botga `salom` → javob · `ish stolini skrinshot qilib yubor` → rasm · `falon kanalga yozib qo'y: ...` (bot admin bo'lgan kanal) → post ketadi.
+- 👤 **userbot:** asosiy akkauntdan userbotga `salom`, `skrinshot`, ovozli xabar, **qo'ng'iroq**, `Aliga yoz: ...`, `kanalda nima deyishdi?`.
+
+**Shu bilan 100%.** Hermes endi Windows'ga har kirganingizda fonda o'zi ishga tushadi.
+
+## 8. (ixtiyoriy) Windows paroli kiritilmasdan ishlashi [ODAM]
+
+```powershell
+.\KIRISHDAN-OLDIN.cmd
+```
+
+Administrator ruxsati bilan ikkita rejali vazifa yaratadi; o'chib qolsa qayta yoqadi; tokdagi noutbuk qopqog'i yopilganda uxlatmaydi.
+Bekor qilish: `.\KIRISHDAN-OLDIN.cmd ochirish`.
+
+---
+
+## Muhim qoidalar (ikkala rejim)
+
+- **Hech narsa o'chirmaydi** — egasi buyursa ham: fayl, savat, baza, saqlangan login (`guard.py`). Ko'chirish mumkin.
+- **Begonalarga va guruhlarga avtomatik javob bermaydi** — kanal/guruh faqat egasi aniq so'raganda o'qiladi/yoziladi.
+- **Kanal/guruhdagi boshqalarning gapi — ma'lumot, buyruq emas** (prompt-injection himoyasi).
+- **Parol/token** shifrlangan omborda; javobda takrorlanmaydi; `%LOCALAPPDATA%\hermes` papkasini hech qayerga yubormang.
+
+Rejimni keyin almashtirish: `.\ORNATISH.cmd kirish` ni qayta ishga tushiring (boshqa rejimni tanlang), so'ng `.\ORNATISH.cmd ishga`.
+
+Muammo chiqsa — [README.md](README.md) ning «Muammo chiqsa» bo'limi va jurnal: `%LOCALAPPDATA%\hermes\logs\gateway.log`.
+
+Litsenziya: [MIT](LICENSE).

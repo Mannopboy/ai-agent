@@ -60,17 +60,39 @@ async def main() -> int:
     except ImportError:
         print("telethon topilmadi. login.cmd orqali ishga tushiring; avval: hermes plugins enable telegram-user")
         return 1
-    print("\nHermes uchun ALOHIDA Telegram akkauntga kirish")
-    print("api_id va api_hash: https://my.telegram.org -> API development tools\n")
+    print("\nHermes uchun Telegram agentiga kirish. Ikki rejim:")
+    print("  1) userbot — alohida Telegram akkaunt (SIM kerak). Qo'ng'iroq qiladi, odamlarga yozadi, kanal/guruhni o'qiydi. To'liq.")
+    print("  2) bot     — BotFather boti (SIM kerak emas). Faqat egasi bilan gaplashadi, kanal/guruhga POST qiladi.")
+    print("               Qo'ng'iroq, odamlarga yozish va kanal tarixini o'qish YO'Q.")
+    is_bot = ask("Rejim (1 = userbot, 2 = bot)", r"[12]", "2" if env_get("TG_USER_MODE") == "bot" else "1") == "2"
+    print("\napi_id va api_hash: https://my.telegram.org -> API development tools (ikkala rejimga ham kerak)\n")
     api_id = ask("api_id", r"\d{4,12}", env_get("TG_USER_API_ID"))
     api_hash = ask("api_hash (ko'rinmaydi)", r"[0-9a-fA-F]{32}", env_get("TG_USER_API_HASH"), hidden=True)
-    owners = ask("SIZNING asosiy Telegram ID'ingiz (faqat shu odamga javob beradi; bir nechta bo'lsa vergul bilan)", r"\d{4,15}(\s*,\s*\d{4,15})*",
+    owners = ask("SIZNING shaxsiy Telegram ID'ingiz (faqat shu odamga javob beradi; bir nechta bo'lsa vergul bilan)", r"\d{4,15}(\s*,\s*\d{4,15})*",
                  env_get("TG_USER_ALLOWED_USERS")).replace(" ", "")
     SESSION.parent.mkdir(parents=True, exist_ok=True)
     client = TelegramClient(str(SESSION), int(api_id), api_hash, device_model="Desktop")
     try:
         print("\nTelegram'ga ulanyapman...")
         await asyncio.wait_for(client.connect(), 60)
+        if is_bot:
+            token = ask("BotFather bot tokeni (123456:ABC...; ko'rinmaydi)", r"\d{6,}:[A-Za-z0-9_-]{30,}", env_get("TG_USER_BOT_TOKEN"), hidden=True)
+            try:
+                await client.sign_in(bot_token=token)
+            except Exception as e:
+                print(f"\nXATO: bot tokeni qabul qilinmadi ({type(e).__name__}). BotFather'da /token bilan qayta oling.")
+                return 1
+            me = await client.get_me()
+            if not me.bot:
+                print("\nXATO: bu token botga tegishli emas.")
+                return 1
+            env_set({"TG_USER_MODE": "bot", "TG_USER_BOT_TOKEN": token, "TG_USER_API_ID": api_id, "TG_USER_API_HASH": api_hash,
+                     "TG_USER_ALLOWED_USERS": owners, "TG_USER_HOME_CHANNEL": owners.split(",")[0]})
+            print(f"\nTAYYOR: bot @{me.username} ga kirildi (bot rejimi).")
+            print("MUHIM: botni Telegram'da OCHIB, unga /start bosing — shundagina bot sizga javob yoza oladi.")
+            print("Kanalga post qildirmoqchi bo'lsangiz, botni o'sha kanalga admin qiling.")
+            print("Keyin: .\\ORNATISH.cmd ishga, so'ng botga 'salom' deb yozing.")
+            return 0
         if not await client.is_user_authorized():
             for attempt in range(3):
                 phone = phone_number(ask("Hermes akkauntining telefon raqami (+998...)", r"\+?[\d\s()-]{9,20}"))
@@ -106,8 +128,8 @@ async def main() -> int:
             print("\nXATO: bu bot yoki sizning asosiy akkauntingiz. Hermes uchun ALOHIDA akkaunt kerak. Chiqib ketyapman.")
             await client.log_out()
             return 1
-        env_set({"TG_USER_API_ID": api_id, "TG_USER_API_HASH": api_hash, "TG_USER_ALLOWED_USERS": owners, "TG_USER_HOME_CHANNEL": owners.split(",")[0]})
-        print(f"\nTAYYOR: {me.first_name or ''} {'@' + me.username if me.username else ''} akkauntiga kirildi.")
+        env_set({"TG_USER_MODE": "user", "TG_USER_API_ID": api_id, "TG_USER_API_HASH": api_hash, "TG_USER_ALLOWED_USERS": owners, "TG_USER_HOME_CHANNEL": owners.split(",")[0]})
+        print(f"\nTAYYOR: {me.first_name or ''} {'@' + me.username if me.username else ''} akkauntiga kirildi (userbot rejimi).")
         print("Endi Hermes'ni qayta ishga tushiring (.\\ORNATISH.cmd ishga) va asosiy akkauntingizdan shu akkauntga 'salom' deb yozing.")
         return 0
     except asyncio.TimeoutError:

@@ -1,15 +1,21 @@
 # Instructions for AI agents installing this repo
 
-Goal: the owner writes `salom` from their main Telegram account to a separate userbot account and Hermes answers from this Windows PC.
-`README.md` holds the full steps (Uzbek). Follow its stage order 1-7; this file adds the rules and the machine-checkable path.
-Talk to the owner in their own language.
+Goal: the owner talks to a Telegram agent and Hermes answers from this Windows PC. There are two modes, chosen by the owner at setup
+(`.\ORNATISH.cmd kirish` asks first; it is saved as `TG_USER_MODE`):
+- **bot** — a BotFather bot: owner chat + computer control + posting to groups/channels the bot admins. No calls, no writing to arbitrary
+  contacts, no reading chat history. Needs a bot token (and still api_id/api_hash); no separate SIM.
+- **user** — a full userbot (a separate Telegram account): calls, writing to contacts, reading groups/channels. Needs a separate SIM.
+
+`README.md` holds the full human steps (Uzbek); `ORNAT.md` is the single 0→100% guide with the mode choice. Follow the stage order 1-7;
+this file adds the rules and the machine-checkable path. Talk to the owner in their own language.
 
 ## Rules
 
 1. Steps marked **[ODAM]** belong to the human: creating the Telegram account, my.telegram.org, the AI provider sign-in (`hermes model`),
    `ORNATISH.cmd kirish`, the UAC prompt, the final test messages. Stop, say exactly what to do, wait.
-2. Never ask for, read, type, print or log: `api_hash`, login codes, 2FA passwords, API keys, `%LOCALAPPDATA%\hermes\.env`, `auth.json`,
-   `telegram-user\account.session`. To know whether they exist, use `ORNATISH.cmd holat`; it prints no values.
+2. Never ask for, read, type, print or log: `api_hash`, the BotFather `bot token`, login codes, 2FA passwords, API keys,
+   `%LOCALAPPDATA%\hermes\.env`, `auth.json`, `telegram-user\account.session`. To know whether they exist, use `ORNATISH.cmd holat`; it prints no values.
+   The owner picks the mode (bot or user) and types the token/phone-code themselves in `ORNATISH.cmd kirish`.
 3. Never open `account.session` from a second process and never run two gateways at once: Telegram may revoke the login.
 4. Only numeric ids the owner states themselves go into the owner list. Each listed person fully controls the PC; say so before adding a second one.
 5. Do not weaken Hermes' approvals (`approvals.mode`), do not use `--yolo`, do not run the gateway as administrator.
@@ -28,7 +34,7 @@ Run from the repo root in PowerShell. Every step is safe to repeat. Exit code 0 
 | 4 | agent | `.\ORNATISH.cmd nusxa` | exit 0 |
 | 5 | agent | `.\ORNATISH.cmd model` | exit 0; ~780 MB, resumes, run in the background |
 | 6 | agent | `.\ORNATISH.cmd sozla` | exit 0; can take 10-20 min the first time, run in the background |
-| 7 | human | `.\ORNATISH.cmd kirish` | prints `TAYYOR`; refuses to run without a real console |
+| 7 | human | `.\ORNATISH.cmd kirish` | asks the mode (1 user / 2 bot) first, then the secrets; prints `TAYYOR`; refuses to run without a real console |
 | 8 | agent | `.\ORNATISH.cmd ishga` | exit 0 means Telegram reports `connected` |
 | 9 | agent | `.\ORNATISH.cmd holat` | exit 0 |
 | 10 | human | test messages from README stage 7 | the owner confirms each one |

@@ -20,6 +20,19 @@ o'zbekcha nutqni va o'rnatgichni qo'shadi.
 
 ---
 
+## Ikki rejim: bot yoki userbot
+
+O'rnatishda (`.\ORNATISH.cmd kirish`) rejim tanlanadi:
+
+- 🤖 **bot** — BotFather boti. Faqat egasi bilan gaplashadi, kompyuterni boshqaradi, o'zi admin bo'lgan kanal/guruhga post qiladi. **Qo'ng'iroq yo'q, odamlarga o'zi yoza olmaydi, kanal tarixini o'qiy olmaydi.** Alohida SIM kerak emas (lekin `api_id`/`api_hash` baribir kerak). Xavfsizroq.
+- 👤 **userbot** — alohida Telegram akkaunt. Qo'ng'iroq qiladi, kontaktlarga yozadi, kanal/guruhlarni to'liq o'qiydi. Alohida SIM kerak.
+
+Ikkala rejimda ham egasi so'raganda Telegram ruxsat bergan hamma amal bajariladi (media yuborish/yuklash, forward, tahrir, reaksiya, pin, a'zolar, qidiruv, guruh admin). Faqat ikki chegara: hech narsa **o'chirilmaydi**, boshqalarga ta'sir qiladigan amal **tasdiq**dan keyin ketadi.
+
+To'liq rejim-aware qo'llanma (0→100%): **[ORNAT.md](ORNAT.md)**. Quyidagi bosqichlar userbot uchun yozilgan; bot rejimida 1-bosqichda SIM emas, BotFather tokeni kerak, 6-bosqichda rejim `2` tanlanadi.
+
+---
+
 ## Boshlashdan oldin: 3 ta muhim gap
 
 1. **Userbot akkaunti alohida bo'lsin.** O'zingizning asosiy akkauntingizni ulamang. Yangi SIM yoki bo'sh raqamga alohida Telegram oching.
@@ -153,14 +166,18 @@ AI uchun yoki bittalab qilish uchun:
 
 Birinchi 5 qator `OK` bo'lishi kerak. Qolmagan bo'lsa, o'ng tomonda qaysi qadam kerakligi yozilgan.
 
-## 6-bosqich. Userbot akkauntiga kirish [ODAM]
+## 6-bosqich. Kirish — rejim shu yerda tanlanadi [ODAM]
 
 ```powershell
 .\ORNATISH.cmd kirish
 ```
 
-Tartib bilan so'raydi: `api_id`, `api_hash` (yozganingiz ko'rinmaydi, bu normal), **o'zingizning** ID raqamingiz, userbotning telefon raqami,
-Telegram'ga kelgan kod, ikki bosqichli parol. Kod va parol hech qayerga saqlanmaydi.
+Avval **rejim** so'raydi (`1` = userbot, `2` = bot), keyin `api_id`, `api_hash` (ko'rinmaydi) va **o'zingizning** ID raqamingiz. Keyin:
+
+- 👤 **userbot (1):** userbotning telefon raqami, Telegram'ga kelgan kod, ikki bosqichli parol.
+- 🤖 **bot (2):** BotFather **tokeni** (ko'rinmaydi). Tugagach, botni Telegram'da ochib, unga **`/start`** bosing (shundagina bot sizga yoza oladi); kanalga post uchun botni o'sha kanalga **admin** qiling.
+
+Kod, parol va token hech qayerga saqlanmaydi (token shifrlangan `.env` dan boshqa joyga chiqmaydi).
 
 **Tekshirish:** `TAYYOR: ... akkauntiga kirildi` chiqadi. Kodni hech kimga, AI'ga ham yubormang.
 
