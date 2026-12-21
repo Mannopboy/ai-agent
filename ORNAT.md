@@ -51,6 +51,51 @@ To'liq odam uchun qo'llanma: [README.md](README.md). AI uchun qisqa qoidalar: [A
 
 ---
 
+## Havolalar va qadam-baqadam yo'riqnoma (har bir sayt) [ODAM]
+
+Quyidagilarni **o'rnatishdan oldin** tayyorlab qo'ying. Hamma qiymat (api_id, api_hash, token, ID) — maxfiy, hech kimga, hatto AI'ga ham chatda yubormang; faqat `.\ORNATISH.cmd kirish` so'raganda terminalga kiritasiz.
+
+### A. `api_id` va `api_hash` — <https://my.telegram.org> (ikkala rejimga ham)
+
+1. Brauzerda **<https://my.telegram.org>** ni oching.
+2. Telefon raqamingizni xalqaro formatda kiriting (masalan `+998901234567`), **Next**.
+   - 👤 userbot rejimi: **userbot akkauntining** raqami. 🤖 bot rejimi: istalgan shaxsiy akkauntingiz (api_id/hash ilovani belgilaydi, botga bog'liq emas).
+3. Telegram ilovangizga kelgan **kod**ni kiriting → **Sign In**.
+4. **API development tools** ni bosing.
+5. Formani to'ldiring: *App title* — istalgan nom (masalan `hermes`); *Short name* — `hermes`; *Platform* — **Desktop**; qolgani bo'sh bo'lsa ham bo'ladi.
+6. **Create application** ni bosing.
+7. Chiqqan sahifadan **api_id** (qisqa raqam) va **api_hash** (uzun harf-raqam qatori) ni nusxa olib, xavfsiz joyga qo'ying.
+
+### B. Sizning Telegram ID raqamingiz — [@userinfobot](https://t.me/userinfobot) (ikkala rejimga ham)
+
+1. Telegram'da **[@userinfobot](https://t.me/userinfobot)** ni oching — buni **o'zingiz** (egasi bo'ladigan odam) o'z shaxsiy akkauntingizdan qiling.
+2. **`/start`** bosing.
+3. Bot sizning **Id** raqamingizni yozadi (masalan `123456789`). Shu raqam — `kirish` da so'raladigan «ID raqamingiz».
+   - Bir nechta ega bo'lsa, har biri shu yo'l bilan o'z ID sini oladi; `kirish` da ularni vergul bilan kiritasiz.
+
+### C. Bot va token — [@BotFather](https://t.me/BotFather) (faqat 🤖 bot rejimi)
+
+1. Telegram'da **[@BotFather](https://t.me/BotFather)** ni oching, **`/start`**.
+2. **`/newbot`** yuboring.
+3. Botga **ism** bering (ko'rinadigan nom, masalan `Mening yordamchim`).
+4. Botga **username** bering — `bot` bilan tugashi va band bo'lmasligi shart (masalan `mening_yordamchim_bot`).
+5. BotFather **token** beradi (masalan `123456789:AAE...xyz`). Shu token — `kirish` da so'raladi.
+6. ⚠️ O'rnatgandan keyin: botni Telegram'da oching va unga **`/start`** bosing — bot birinchi bo'lib o'zi yoza olmaydi, siz boshlashingiz kerak.
+7. Botni **kanal/guruhga post qildirmoqchi** bo'lsangiz: o'sha kanal/guruh → *Administratorlar* → botingizni **admin** qiling (kamida «Xabar yuborish» huquqi bilan).
+
+### D. AI provayder — `hermes model` (3-qadam, ikkala rejim)
+
+`hermes model` buyrug'i provayder va kalit so'raydi:
+- **Claude (Anthropic):** <https://console.anthropic.com> → *Settings → API Keys* → yangi kalit.
+- **OpenRouter:** <https://openrouter.ai/keys> → yangi kalit.
+- Kalitni `hermes model` so'raganda kiriting — u shifrlangan saqlanadi, qayta so'ralmaydi.
+
+### E. (faqat 👤 userbot) Alohida Telegram akkaunt
+
+Userbot asosiy akkauntingiz emas, **alohida** akkaunt bo'lishi kerak: yangi SIM/raqam oling, Telegram ilovasida ro'yxatdan o'tkazing, keyin A bo'limini shu raqam bilan bajaring.
+
+---
+
 ## 2. Hermes'ni o'rnatish [IKKALASI]
 
 PowerShell (administrator kerak emas):
