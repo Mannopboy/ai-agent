@@ -224,6 +224,18 @@ Bekor qilish: `.\KIRISHDAN-OLDIN.cmd ochirish`
 
 ---
 
+## 9-bosqich (ixtiyoriy, 👤 userbot). Ovoz bilan ega tanish — voiceprint
+
+Qo'ng'iroqda yoki ovozli xabarda agent sizning ovozingizni xonadagi boshqa odamlardan ajratadi (begona ovozni e'tiborga olmaydi). Yordamchi filtr — qattiq qulf emas.
+
+```powershell
+.\ORNATISH.cmd ovoz
+```
+
+Torch yuklaydi (bir necha daqiqa). So'ng userbotga 10–15 soniyalik ovozli xabar yuboring va `ovozimni o'rgan` deng. O'rnatilmasa xususiyat o'chiq qoladi. Shamollash/shovqinda adashishi mumkin, shuning uchun ishonchsiz bo'lsa so'raydi, kar qilib qo'ymaydi. Nozik sozlash: `.env` da `TG_USER_VOICE_SAME` (0.75) / `TG_USER_VOICE_MAYBE` (0.62).
+
+---
+
 ## Kundalik ishlatish
 
 **Kontaktga yozish qoidasi.** Odamni va matnni o'zingiz yozsangiz, darrov yuboradi. Matnni Hermes tuzsa, buyruqni ovozda bersangiz yoki uchtadan ko'p

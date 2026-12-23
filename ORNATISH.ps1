@@ -4,11 +4,12 @@
 #   nusxa    plaginni Hermes papkasiga nusxalash
 #   model    o'zbekcha nutq modelini yuklab olish (~780 MB, uzilsa davom ettiradi)
 #   sozla    plaginni yoqish, kutubxonalar va sozlamalar
+#   ovoz     (ixtiyoriy) voiceprint: ega ovozini tanish uchun resemblyzer (torch) o'rnatish
 #   kirish   Telegram akkauntga kirish (FAQAT odam, o'z terminalida)
 #   ishga    Hermes'ni fonda ishga tushirish
 #   holat    hammasi joyidami, qaysi qadam qolgan (hech narsani o'zgartirmaydi)
 param(
-  [ValidateSet('hammasi', 'tekshir', 'nusxa', 'model', 'sozla', 'kirish', 'ishga', 'holat')][string]$Qadam = 'hammasi',
+  [ValidateSet('hammasi', 'tekshir', 'nusxa', 'model', 'sozla', 'ovoz', 'kirish', 'ishga', 'holat')][string]$Qadam = 'hammasi',
   [string]$HermesHome = $(if ($env:HERMES_HOME) { $env:HERMES_HOME } else { "$env:LOCALAPPDATA\hermes" })
 )
 $ErrorActionPreference = 'Stop'
@@ -78,6 +79,23 @@ function Invoke-Sozla {
     if ($LASTEXITCODE -ne 0) { Xato "Sozlama yozilmadi: $($kv[0])" }
   }
   Write-Host "$($sozlamalar.Count) ta sozlama yozildi."
+}
+
+function Invoke-Ovoz {
+  Sarlavha "Ovoz bilan ega tanish (voiceprint) — ixtiyoriy, torch tortadi"
+  $tele = @(Get-ChildItem "$HermesHome\installs\*\environments\*\venv\Lib\site-packages\telethon\__init__.py" -ErrorAction SilentlyContinue)
+  if (-not $tele) { Xato "Avval '.\ORNATISH.cmd sozla' ni bajaring (kutubxonalar o'rnatilmagan)." }
+  $ok = 0
+  foreach ($t in $tele) {
+    $py = Join-Path $t.Directory.Parent.Parent.Parent 'Scripts\python.exe'   # ...\venv\Scripts\python.exe
+    if (-not (Test-Path $py)) { continue }
+    Write-Host "resemblyzer o'rnatilmoqda (bir necha daqiqa): $py"
+    & $py -m pip install --disable-pip-version-check resemblyzer
+    if ($LASTEXITCODE -ne 0) { Xato "resemblyzer o'rnatilmadi. Internetni tekshirib, shu qadamni qayta ishga tushiring." }
+    $ok++
+  }
+  if ($ok -eq 0) { Xato "Hermes muhiti (venv) topilmadi. Avval 'sozla' ni bajaring." }
+  Write-Host "`nTAYYOR. Endi Telegram'da userbotga 10-15 soniyalik ovozli xabar yuboring, so'ng 'ovozimni o'rgan' deb yozing." -ForegroundColor Green
 }
 
 function Invoke-Kirish {
@@ -157,6 +175,7 @@ switch ($Qadam) {
   'nusxa' { Invoke-Nusxa }
   'model' { Invoke-Model }
   'sozla' { Invoke-Tekshir; Invoke-Sozla }
+  'ovoz' { Invoke-Tekshir; Invoke-Ovoz }
   'kirish' { Invoke-Kirish }
   'ishga' { Invoke-Tekshir; Invoke-Ishga }
   'holat' { Invoke-Holat }

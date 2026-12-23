@@ -19,7 +19,7 @@ To'liq odam uchun qo'llanma: [README.md](README.md). AI uchun qisqa qoidalar: [A
 | | 🤖 **bot** | 👤 **userbot** |
 |---|---|---|
 | Egasi bilan shaxsiy suhbat (matn, ovoz, rasm) | ✅ | ✅ |
-| Kompyuterni boshqarish (fayl, dastur, brauzer, sayt/dastur logini) | ✅ | ✅ |
+| Kompyuterni boshqarish: fayl, dastur (**Obsidian**, Word/Excel, kod muharriri, terminal), brauzer, sayt/dastur logini | ✅ | ✅ |
 | Faqat ro'yxatdagi egalarga javob | ✅ | ✅ |
 | **Qo'ng'iroq** (ovozli telefon: ko'tarish, qilish) | ❌ | ✅ |
 | **Istalgan kontaktga o'zi yozish/qo'ng'iroq** | ❌ (bot birinchi yoza olmaydi) | ✅ |
@@ -31,6 +31,8 @@ To'liq odam uchun qo'llanma: [README.md](README.md). AI uchun qisqa qoidalar: [A
 | Telegram flood/cheklov xavfi | kam | bor (ko'p yozsa) |
 
 **Ikkala rejimda ham** egasi so'raganda Telegram ruxsat bergan hamma amal vosita bo'ladi — agent hech qachon «vositam yo'q» demaydi: fayl/rasm/ovoz yuborish va yuklab olish, uzatish (forward), o'z xabarini tahrirlash, reaksiya, pin, a'zolar ro'yxati, qidiruv va guruh admin amallari (mute, taklif havolasi, nom, promote, ban…). **Faqat ikki chegara:** hech narsa **o'chirilmaydi** va boshqalarga ta'sir qiladigan amal **egasi tasdig'idan** keyin bajariladi. (Bot rejimida eski xabarni yuklab olish, tarix qidiruvi va o'qiy olmagan chatdan forward ishlamaydi — vosita buni ochiq aytadi.)
+
+**Kompyuterda ham (ikkala rejim):** agent sizning fayllaringiz va dasturlaringizni bemalol ishlata oladi — **Obsidian** daftaringizni (markdown) o'qish/yozish va Obsidian ilovasini ochish, Word/Excel hujjatlari, kod, terminal buyruqlari, brauzerda forma to'ldirish, saqlangan login bilan sayt/dasturga kirish. Ya'ni Telegram vositalari qanchalik to'liq bo'lsa, kompyuterdagi ishlar ham shunchalik to'liq — ikkala rejimda bir xil. Chegara o'sha: hech narsa o'chirilmaydi, ta'sirli amal tasdiq bilan.
 
 **Qanday tanlash:**
 - **«Faqat o'zim uchun, hech kimga yozmasin, qo'ng'iroq shart emas»** → 🤖 **bot** (xavfsizroq, alohida SIM kerak emas).
@@ -191,6 +193,22 @@ Keyin rejimga qarab:
 
 Administrator ruxsati bilan ikkita rejali vazifa yaratadi; o'chib qolsa qayta yoqadi; tokdagi noutbuk qopqog'i yopilganda uxlatmaydi.
 Bekor qilish: `.\KIRISHDAN-OLDIN.cmd ochirish`.
+
+## 9. (ixtiyoriy, 👤 userbot) Ovoz bilan ega tanish — voiceprint [ODAM]
+
+Qo'ng'iroqda yoki ovozli xabarda agent **sizning ovozingizni** xonadagi boshqa odamlardan ajratadi va begona ovozni e'tiborga olmaydi. Bu **yordamchi filtr**, qattiq qulf **emas** — asosiy himoya baribir egalar ro'yxati va tasdiq.
+
+Yoqish (torch yuklaydi, bir necha daqiqa; `$HOME\ai-agent` papkasida):
+
+```powershell
+.\ORNATISH.cmd ovoz
+```
+
+So'ng userbotga **10–15 soniyalik ovozli xabar** yuboring va Telegram'da `ovozimni o'rgan` deb yozing (yana bir-ikki ovozli xabar bilan takrorlasangiz aniqlik oshadi).
+
+- O'rnatilmasa yoki o'rganilmasa — xususiyat **o'chiq**, agent avvalgidek ishlaydi. Faqat **userbot**ga tegishli (bot rejimida qo'ng'iroq yo'q).
+- ⚠️ Ovoz toni 100% ishonchli emas (shamollash, shovqin, yozib olingan ovoz). Shuning uchun ishonchsiz bo'lsa agent **so'raydi**, egani «kar» qilib qo'ymaydi (ketma-ket adashsa, o'zini o'chiradi).
+- Nozik sozlash (ixtiyoriy): `%LOCALAPPDATA%\hermes\.env` ga `TG_USER_VOICE_SAME` (sukutda 0.75) va `TG_USER_VOICE_MAYBE` (0.62) qo'shing — yuqori qiymat qattiqroq filtr.
 
 ---
 
