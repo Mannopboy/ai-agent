@@ -18,7 +18,7 @@ from typing import Awaitable, Callable, Optional
 
 import numpy as np
 
-from . import human, media, stt, voice as speech
+from . import human, media, prefs, stt, voice as speech
 
 logger = logging.getLogger(__name__)
 FRAME = media.CALL_RATE // 100              # 10 ms of samples, the unit the call engine expects
@@ -26,7 +26,7 @@ MAX_CALL = 30 * 60
 IDLE_ASK, IDLE_END = 45, 20
 FILLER_AFTER, STILL_EVERY = 1.8, 25
 BARGE_IN = 1.2                              # seconds of real speech that make us stop talking; "allo" or "ha" must not
-GREETING = "Allo, eshitaman."
+GREETING = "Allo, eshitaman."       # default pickup line; the owner can change it from chat (telegram_set_greeting), kept in prefs
 STILL_HERE, AGAIN = "Ha, eshitaman.", "Kechirasiz, yaxshi eshitmadim. Qaytarib yuborasizmi?"
 FILLERS = ("Xo'p, hozir.", "Bir soniya.", "Xo'p bo'ladi, hozir qarayman.")
 INTRO = "Assalomu alaykum. Men sun'iy intellekt yordamchisiman, sizga bir xabar yetkazmoqchiman."
@@ -66,6 +66,7 @@ class Phone:
         self._line = speech.Line(voice)
         self._dialing = asyncio.Lock()
         self._ready: dict[str, np.ndarray] = {}     # phrases synthesised ahead, so nobody picks up to silence
+        self._keep: set[str] = set()                # the owner's custom greeting parts: kept cached like FIXED, not popped after one use
         self._bg: set[asyncio.Task] = set()
 
     # ------------------------------------------------------------------ setup
@@ -76,6 +77,28 @@ class Phone:
         self._engine.add_handler(self._on_update)
         await self._engine.start()
         self._spawn(self._prepare(*FIXED))
+        self._spawn(self._prime_greeting())             # the owner's custom pickup line, if any
+
+    def _greeting(self) -> str:
+        return prefs.get("call_greeting", GREETING)
+
+    async def _prime_greeting(self) -> None:
+        """Synthesise the owner's chosen pickup line ahead and keep it cached across calls."""
+        parts = human.sentences(human.speakable(self._greeting()))
+        self._keep = set(parts)
+        await self._prepare(*parts)
+
+    async def set_greeting(self, text: str) -> dict:
+        """Save the owner's pickup line and have it ready for the next call."""
+        text = (text or "").strip()
+        if not text:
+            return {"status": "error", "error": "greeting text is empty"}
+        saved = prefs.put("call_greeting", text)
+        try:
+            await self._prime_greeting()
+        except Exception as e:
+            logger.info("[phone] greeting not pre-rendered: %s", type(e).__name__)
+        return {"status": "saved", "greeting": saved}
 
     async def _prepare(self, *texts: str) -> None:
         for t in texts:
@@ -182,7 +205,7 @@ class Phone:
             except Exception as e:
                 logger.warning("[phone] could not answer after %.1f s: %s: %s", time.monotonic() - t, type(e).__name__, e)
                 return
-        self.say(uid, GREETING)
+        self.say(uid, self._greeting())
 
     async def _connect_voice(self) -> None:
         try:
@@ -302,7 +325,7 @@ class Phone:
             for part in human.sentences(human.speakable(text)):
                 if call.ended.is_set() or call.turn != turn:
                     return
-                pcm = self._ready.get(part) if part in FIXED else self._ready.pop(part, None)
+                pcm = self._ready.get(part) if part in FIXED or part in self._keep else self._ready.pop(part, None)
                 wait = time.monotonic() + 15        # never start over the owner's voice: it would only be cut off again
                 while call.seg.speaking and time.monotonic() < wait and not call.ended.is_set():
                     await asyncio.sleep(0.05)

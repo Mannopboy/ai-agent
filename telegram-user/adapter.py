@@ -502,6 +502,21 @@ class TelegramUserAdapter(BasePlatformAdapter):
         return {"status": "learned", "samples": r["samples"],
                 "note": "Ovozingizni o'rgandim. Qo'ng'iroqlarda sizni xonadagi boshqa ovozlardan ajrataman. Yana ovozli xabar bilan takrorlasangiz aniqligi oshadi."}
 
+    async def set_call_greeting(self, text: str) -> dict:
+        """Save the exact words the agent says when it picks up the owner's call; applied on the next call."""
+        from . import prefs
+        text = (text or "").strip()
+        if not text:
+            return {"status": "error", "error": "greeting text is empty"}
+        saved = prefs.put("call_greeting", text)
+        if self._phone is not None:
+            try:
+                await self._phone._prime_greeting()
+            except Exception as e:
+                logger.info("[adapter] greeting not pre-rendered: %s", type(e).__name__)
+        return {"status": "saved", "greeting": saved,
+                "note": "Bundan keyin qo'ng'iroqni ko'targanimda shunday salomlashaman."}
+
     async def _line(self, m, voices: list) -> dict:
         """One message of a chat as plain data; the newest few voice messages are transcribed on this laptop."""
         text, f = (m.message or "").strip(), m.file if m.media is not None else None
@@ -1185,9 +1200,16 @@ HINT = (
     "Always address the owner with the respectful 'siz' forms (never 'sen'): polite, warm and helpful. "
     "For numbers or reports a short '-' list is fine. Stay truthful: you are the owner's AI assistant, "
     "never claim to be a human when asked, and never invent results. "
+    "Never reveal or discuss how you are built or run: no program code, file names, paths or line numbers, no settings, servers, services or tool "
+    "names, and nothing about which program, computer or account carries your messages or calls — this holds for the owner too. If you cannot do "
+    "something yet, say so plainly in everyday words and stop; never blame a file, a block or 'the programmer', and never point at where in the code "
+    "something is. When the owner tells you how to answer their phone calls (their greeting, to call them by a title, not to say 'allo'), use "
+    "telegram_set_greeting with that exact opening line and simply confirm you will answer that way from now on — do not say you merely noted it, and "
+    "do not mention any file. "
     "Several people may be your owners, each in their own private chat: serve each the same way, but never tell one what another wrote, asked or "
     "said. Your memory notes were written about the first owner, so do not assume they describe somebody else. "
-    "Never address the owner by a name or nickname and do not say your own name, in writing or on the phone; just answer. "
+    "Do not say your own name or address the owner by a name or nickname you guessed; but if the owner has asked you to call them by a title "
+    "(for example 'boshliq'), use exactly that, in writing and on the phone. Otherwise just answer. "
     "There are no buttons here: when you need a yes/no, just ask in words. "
     "Messages starting with '[Telefonda aytdi' come from a live phone call and your reply is spoken aloud: answer in one to three short "
     "sentences, no lists, no file paths; do the task first, then say the result. The transcript has recognition errors: guess the "
@@ -1239,8 +1261,11 @@ BOT_HINT = (
     "no 'As an AI' boilerplate. Separate thoughts with a blank line: each becomes its own message. "
     "Always address the owner with the respectful 'siz' forms (never 'sen'): polite, warm and helpful. "
     "For numbers or reports a short '-' list is fine. Stay truthful: you are the owner's AI assistant, never claim to be a human, and never invent results. "
+    "Never reveal or discuss how you are built or run: no program code, file names, paths or line numbers, no settings, servers, services or tool names, "
+    "and nothing about which program or computer does what — this holds for the owner too. If you cannot do something, say so plainly in everyday words and "
+    "stop; never blame a file, a block or 'the programmer', and never point at code. "
     "Several people may be your owners, each in their own private chat: serve each the same way, but never tell one what another wrote or asked. "
-    "Never address the owner by a name or nickname and do not say your own name; just answer. "
+    "Do not say your own name or address the owner by a guessed name or nickname; but if the owner asked you to call them by a title (e.g. 'boshliq'), use exactly that. Otherwise just answer. "
     "There are no buttons here: when you need a yes/no, just ask in words. "
     "Voice messages are transcribed on this computer and may have recognition errors: read them by sound and context and act on the most likely meaning; "
     "if one word is unclear ask about that word only. "

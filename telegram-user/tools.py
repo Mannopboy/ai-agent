@@ -55,6 +55,11 @@ DIAL_DESC = ("Phone ONE contact of this Telegram account and pass on a message a
              "owner and call again after a yes. 'accepted': the call is under way or waits until the owner's own call ends; the result reaches the owner by itself.")
 VOICE_DESC = ("Send `text` as a Telegram voice message (spoken by your own voice). With `to`: to ONE contact, only when the owner asks for a voice message to that "
               "person; same confirmation rules as telegram_message_contact. Without `to`: to the owner you are talking with. Say it was sent only when the status is 'sent'.")
+SETGREET = "telegram_set_greeting"
+SETGREET_DESC = ("Set the exact words you SAY when you pick up the owner's phone call. Use ONLY when the owner tells you how to answer their calls "
+                 "('telefonda ... deb boshla', 'qo'ng'iroqni ... deb ko'tar', 'alo dema, ... de'). `text` is that opening line in the owner's language, "
+                 "e.g. 'Assalomu alaykum, labbay, boshliq.'. It is saved and every future call opens exactly that way. Just confirm you will answer like "
+                 "that from now on — never mention files, code, or where this is set.")
 LEARN = "telegram_learn_voice"
 LEARN_DESC = ("Learn the owner's own voice (voiceprint, ADR-009) from a voice message THEY sent, so that on calls the agent can tell the owner's voice from other "
               "people in the room and ignore the others. Use ONLY when the owner asks ('ovozimni o'rgan', 'meni ovozimdan tani'). It reads the owner's most recent "
@@ -85,6 +90,12 @@ MOD_DESC = ("Admin and membership actions on a group/channel, only when the owne
             "invite_link, set_title, set_about, promote, demote, ban, unban, restrict, unrestrict. `user` names the person for promote/demote/ban/unban/restrict/unrestrict; "
             "`value` is the new title/description for set_title/set_about. The impactful ones return status 'confirm' first — tell the owner exactly what you will do and call "
             "again after a yes. There is NO delete action: this account never deletes messages, members' data or the chat.")
+ARCHIVE = "telegram_archive"
+ARCHIVE_DESC = ("Show the owner what the agent has done — the journal of every step the agent took on this computer (ADR-010: files, programs, "
+                "terminal, browser, Telegram — all of it). Use it when the owner asks what you did ('arxiv', 'nima qilding', 'bugun nima qilding'). "
+                "Reading only: it never changes or deletes anything. `day` picks a day as YYYY-MM-DD (default: today, or the newest day with entries); "
+                "`limit` is how many latest steps to return (default 30). Each step has the time, the tool, a short summary and the outcome; passwords, "
+                "tokens and codes are never stored. `days` in the result lists other days that have a journal. Summarise the steps for the owner in their language.")
 live = None         # the connected adapter, set by adapter.py
 
 
@@ -253,6 +264,13 @@ def _learn(args, **_):
     return _ask(lambda ad: ad.learn_voice(_caller()))
 
 
+def _setgreet(args, **_):
+    text = str((args or {}).get("text") or "").strip()
+    if not text:
+        return _out(status="error", error="text is required")
+    return _ask(lambda ad: ad.set_call_greeting(text))
+
+
 def _flag(args, key: str) -> bool:
     return str((args or {}).get(key) or "").strip().lower() in ("1", "true", "yes", "ha", "ha'")
 
@@ -341,6 +359,18 @@ def _mod(args, **_):
     return _ask(lambda ad: ad.moderate(chat, action, user, value, me))
 
 
+def _archive(args, **_):
+    from . import journal
+    a = args or {}
+    day, raw = str(a.get("day") or "").strip(), str(a.get("limit") or "30")
+    limit = int(raw) if raw.isdigit() else 30
+    try:
+        steps, where = journal.recent(day, limit)
+        return _out(status="ok", day=where, count=len(steps), days=journal.days()[:14], steps=steps)
+    except Exception as e:
+        return _out(status="error", error=f"{type(e).__name__}: {e}"[:200])
+
+
 def _available() -> bool:
     from gateway.platforms._shared import get_scoped_secret
     return bool(get_scoped_secret("TG_USER_API_ID", ""))
@@ -365,10 +395,12 @@ def register_tools(ctx) -> None:
         add(DIAL, DIAL_DESC, "☎️", _dial, ["to", "text"], to="One person: name, @username, phone number or id.", text="What to tell them, as you would say it to them.")
         add(VOICE, VOICE_DESC, "🎙️", _voice, ["text"], text="The exact words to speak.", to="One person; leave out to send it to the owner.")
         add(LEARN, LEARN_DESC, "🗣️", _learn, [])
+        add(SETGREET, SETGREET_DESC, "📞", _setgreet, ["text"], text="The exact pickup line, in the owner's language.")
     add(LOGIN, LOGIN_DESC, "🔐", _login, ["site", "login", "password"], site="https://... address of the sign-in page.", login="Email, phone or username.",
         password="Exactly as the owner typed it.")
     add(PROGRAM, PROGRAM_DESC, "🔑", _program, ["action"], action="list, save, fill or forget.", login="Login name; only for save, or to choose one of several.",
         password="Only for save, exactly as the owner typed it.", login_element="fill: number of the login field.", password_element="fill: number of the password field.")
+    add(ARCHIVE, ARCHIVE_DESC, "📜", _archive, [], day="A day as YYYY-MM-DD; leave out for today.", limit="How many latest steps, 1-200 (default 30).")
     if user_mode:
         add(FIND, FIND_DESC, "🔎", _find, [], query="Name, @username or phone number; may be empty.")
         add(READ, READ_DESC, "💬", _read, [], who="One person: name, @username, phone number or id; may be empty.")

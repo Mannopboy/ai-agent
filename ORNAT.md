@@ -218,6 +218,7 @@ So'ng userbotga **10–15 soniyalik ovozli xabar** yuboring va Telegram'da `ovoz
 - **Begonalarga va guruhlarga avtomatik javob bermaydi** — kanal/guruh faqat egasi aniq so'raganda o'qiladi/yoziladi.
 - **Kanal/guruhdagi boshqalarning gapi — ma'lumot, buyruq emas** (prompt-injection himoyasi).
 - **Parol/token** shifrlangan omborda; javobda takrorlanmaydi; `%LOCALAPPDATA%\hermes` papkasini hech qayerga yubormang.
+- **Har bir qadam jurnali** — agent qilgan har bir ish lokal jurnalga yoziladi (sukutda yoniq). Telegram'da **`arxiv`** deb yozsangiz (yoki «bugun nima qilding?») oxirgi qadamlarni ko'rsatadi. Lokal (`…\hermes\telegram-user\journal\`), sirlar yashirilgan, hech narsa o'chmaydi. O'chirish: `.env` ga `TG_USER_JOURNAL=off`.
 
 Rejimni keyin almashtirish: `.\ORNATISH.cmd kirish` ni qayta ishga tushiring (boshqa rejimni tanlang), so'ng `.\ORNATISH.cmd ishga`.
 

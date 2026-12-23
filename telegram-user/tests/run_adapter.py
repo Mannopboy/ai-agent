@@ -21,19 +21,20 @@ pkg.loader.exec_module(mod)
 
 registered = {}
 names, hooks = [], {}
-mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k), register_hook=lambda n, f: hooks.update({n: f})))
-assert set(hooks) == {'pre_tool_call', 'post_tool_call'} and hooks['pre_tool_call'](tool_name='terminal', args={'command': 'rm x'})['action'] == 'block'
-assert sorted(names) == ['telegram_call_contact', 'telegram_call_owner', 'telegram_chat_info', 'telegram_chat_members',
+mod.register(NS(register_tool=lambda **k: names.append(k['name']), register_platform=lambda **k: registered.update(k), register_hook=lambda n, f: hooks.setdefault(n, []).append(f)))
+assert set(hooks) == {'pre_tool_call', 'post_tool_call'} and len(hooks['post_tool_call']) == 2, hooks   # guard.remember + journal.record
+assert hooks['pre_tool_call'][0](tool_name='terminal', args={'command': 'rm x'})['action'] == 'block'
+assert sorted(names) == ['telegram_archive', 'telegram_call_contact', 'telegram_call_owner', 'telegram_chat_info', 'telegram_chat_members',
                          'telegram_download_media', 'telegram_edit_message', 'telegram_find_contact', 'telegram_forward',
                          'telegram_learn_voice', 'telegram_list_chats', 'telegram_message_contact', 'telegram_moderate',
                          'telegram_pin', 'telegram_post_chat', 'telegram_program_login', 'telegram_react', 'telegram_read_chat',
                          'telegram_read_chat_feed', 'telegram_save_contact', 'telegram_save_login', 'telegram_search',
-                         'telegram_send_media', 'telegram_voice_message'], names
+                         'telegram_send_media', 'telegram_set_greeting', 'telegram_voice_message'], names
 # bot rejimi: qo'ng'iroq va shaxsiy kontakt vositalari yo'q; kanal/guruh va umumiy amallar (media, edit, react, pin, members, moderate) bor
 os.environ["TG_USER_MODE"] = "bot"
 bot_names, bot_reg = [], {}
 mod.register(NS(register_tool=lambda **k: bot_names.append(k['name']), register_platform=lambda **k: bot_reg.update(k), register_hook=lambda n, f: None))
-assert sorted(bot_names) == ['telegram_chat_info', 'telegram_chat_members', 'telegram_download_media', 'telegram_edit_message',
+assert sorted(bot_names) == ['telegram_archive', 'telegram_chat_info', 'telegram_chat_members', 'telegram_download_media', 'telegram_edit_message',
                              'telegram_forward', 'telegram_list_chats', 'telegram_moderate', 'telegram_pin', 'telegram_post_chat',
                              'telegram_program_login', 'telegram_react', 'telegram_read_chat_feed', 'telegram_save_login',
                              'telegram_search', 'telegram_send_media'], bot_names
@@ -346,6 +347,38 @@ async def main():
     finally:
         sp.set_encoder(None)                    # holatni tozalab haqiqiy holatga qaytaramiz
     assert sp.verify(np.zeros(16000, np.int16)) == ("off", 0.0) and not sp.enrolled()
+
+    # ADR-010: har bir qadam jurnali — sir redaksiyasi, yozuv/o'qish, arxiv vositasi, o'chirib qo'yish
+    jr = importlib.import_module("telegram_user_plugin.journal")
+    assert jr.enabled()
+    jr.record(tool_name="telegram_save_login", args={"site": "https://sinov.uz", "login": "ali", "password": "Maxfiy#1"}, result='{"status": "saved"}')
+    jr.record(tool_name="terminal", args={"command": "echo salom"}, result={"status": "ok"})
+    jr.record(tool_name="write_file", args={"path": "C:/x/a.txt"}, result="done")
+    steps, day = jr.recent(limit=10)
+    assert len(steps) == 3 and steps[0]["tool"] == "telegram_save_login" and steps[0]["ok"] is True, steps
+    assert "Maxfiy#1" not in json.dumps(steps) and "***" in steps[0]["args"], steps[0]
+    assert steps[1]["note"] == "ok" and steps[2]["tool"] == "write_file", steps
+    ra = await use(tools._archive, limit="2")
+    assert ra["status"] == "ok" and ra["count"] == 2 and ra["day"] == day and len(ra["days"]) >= 1, ra
+    assert "Maxfiy#1" not in json.dumps(ra)
+    os.environ["TG_USER_JOURNAL"] = "off"
+    try:
+        assert not jr.enabled()
+        jr.record(tool_name="should_not_write", args={}, result="x")
+        steps2, _ = jr.recent(limit=50)
+        assert not any(s["tool"] == "should_not_write" for s in steps2), "o'chirilganda yozmaydi"
+    finally:
+        del os.environ["TG_USER_JOURNAL"]
+
+    # salomni chatdan sozlash (telegram_set_greeting): saqlanadi va keyingi qo'ng'iroqda ishlatiladi; kodda qotirilgan emas
+    prefs_mod = importlib.import_module("telegram_user_plugin.prefs")
+    phmod = importlib.import_module("telegram_user_plugin.phone")
+    ad._phone = None
+    rg = await use(tools._setgreet, text="Assalomu alaykum, labbay, boshliq.")
+    assert rg["status"] == "saved" and rg["greeting"] == "Assalomu alaykum, labbay, boshliq.", rg
+    assert prefs_mod.get("call_greeting") == "Assalomu alaykum, labbay, boshliq.", prefs_mod.get("call_greeting")
+    assert prefs_mod.get("call_greeting") != phmod.GREETING, "default emas, egasi qo'ygani"
+    assert (await use(tools._setgreet, text=""))["status"] == "error"
 
     os.environ["TG_USER_ALLOWED_USERS"] = "*"
     ad2 = registered["adapter_factory"](PlatformConfig(enabled=True, extra={}))

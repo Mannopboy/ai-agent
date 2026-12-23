@@ -1,7 +1,7 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.10.0
+version: 1.12.0
 manifest_version: 2
 api_version: 1
 license: MIT
@@ -16,12 +16,19 @@ description: >
   and acting on others needs the owner's confirmation. Optionally (ADR-009) it can learn the owner's own voice
   and, on calls, tell it from other people in the room — a soft helper, off unless 'resemblyzer' is installed
   (pip install resemblyzer; pulls in torch) and the owner has run telegram_learn_voice.
+  Every step the agent takes is written to a local, append-only journal (ADR-010) — one line per executed
+  tool call, secrets redacted, never uploaded, a new file per day, never auto-deleted; the owner reads it with
+  telegram_archive ('arxiv'). On by default; set TG_USER_JOURNAL=off to switch it off.
+  The owner can set how the agent answers their calls from chat (telegram_set_greeting) — the pickup line is kept
+  in telegram-user/prefs.json and applied on the next call. The agent never discusses its own code, files or
+  internals, with anyone, the owner included.
 author: Mannopboy
 provides_tools:
   - telegram_call_owner
   - telegram_call_contact
   - telegram_voice_message
   - telegram_learn_voice
+  - telegram_set_greeting
   - telegram_find_contact
   - telegram_save_contact
   - telegram_list_chats
@@ -41,6 +48,7 @@ provides_tools:
   - telegram_search
   - telegram_chat_info
   - telegram_moderate
+  - telegram_archive
 python_dependencies:
   - "telethon>=1.40,<2"
   - "py-tgcalls>=3.0.1,<4"
@@ -81,4 +89,8 @@ optional_env:
   - name: TG_USER_VOICE_MAYBE
     description: "Voiceprint (ADR-009): cosine below which a call voice is treated as someone else (default 0.62)"
     prompt: "Voiceprint 'other' threshold"
+    password: false
+  - name: TG_USER_JOURNAL
+    description: "Step journal (ADR-010): on by default; set to 'off' to stop recording the agent's steps"
+    prompt: "Journal (on/off)"
     password: false

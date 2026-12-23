@@ -253,6 +253,8 @@ O'chirishga ruxsat berish uchun `.env` ga qo'lda `TG_USER_ALLOW_DELETE=1` yozib,
 
 **Boshqa xavfli buyruqlarda** Hermes ruxsat so'raydi: `/approve` yoki `/deny` deb yozasiz.
 
+**Nima qilganini ko'rish (arxiv).** Agent har bir qadamini lokal jurnalga yozib boradi (sukutda yoniq). `arxiv` yoki "bugun nima qilding?" deb yozsangiz, oxirgi qadamlarni ko'rsatadi. Jurnal `%LOCALAPPDATA%\hermes\telegram-user\journal\` da, sirlar yashirilgan, o'chmaydi. O'chirish: `.env` ga `TG_USER_JOURNAL=off`.
+
 **Ikkinchi odam qo'shish.** `.\ORNATISH.cmd kirish` da ID raqamlarni vergul bilan yozing, keyin `.\ORNATISH.cmd ishga`. U odam ham kompyuteringizni
 to'liq boshqaradi.
 
