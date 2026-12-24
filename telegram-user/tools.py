@@ -1,6 +1,7 @@
 """Agent tools: phone the owner (through the spool, works from any process) and write to the account's contacts (gateway only)."""
 
 import asyncio
+import ipaddress
 import json
 
 from . import programs, spool
@@ -38,8 +39,9 @@ POST_DESC = ("Post a text message to ONE group or channel this account is in, on
              "with status 'confirm' nothing was posted: show the owner the chat name and the exact text and call again after a yes.")
 LOGIN = "telegram_save_login"
 LOGIN_DESC = ("Keep a website login the owner has just written in this chat in the encrypted vault on this computer, so that browser_vault action=fill can "
-              "sign in with it. Use it when the owner gives a login and password and wants to be signed in. `site` is the full address (https://...) of the "
-              "page that shows the password field; it must be the real site the owner named. Only a login the owner typed in this chat is accepted. "
+              "sign in with it. Use it when the owner gives a login and password and wants to be signed in. `site` is the full address of the "
+              "page that shows the password field; it must be the real site the owner named. Public sites must be https; a device on the owner's own "
+              "network (a LAN address like http://192.168.x.x or http://10.x.x.x, a camera, router or NAS) may be plain http. Only a login the owner typed in this chat is accepted. "
               "After it: browser_vault fill with the returned handle, then submit the form. Not for desktop programs.")
 PROGRAM = "telegram_program_login"
 PROGRAM_DESC = ("Sign in to a desktop program on this computer with a login kept in the encrypted vault; the password is typed for you and never shown. "
@@ -141,6 +143,23 @@ def _find(args, **_):
     return _ask(lambda ad: ad.find_people(q))
 
 
+def _is_local_host(host: str) -> bool:
+    """True for loopback, private/LAN (RFC1918), link-local addresses and local
+    hostnames (.local/.lan/.home/.internal). On such a network the password never
+    leaves the LAN, so plain http is acceptable — just like localhost already is.
+    Any public address stays https-only."""
+    h = (host or "").strip().strip("[]").lower()
+    if not h:
+        return False
+    if h == "localhost" or h.endswith((".localhost", ".local", ".lan", ".home", ".internal")):
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local
+
+
 def _login(args, **_):
     a = {k: str((args or {}).get(k) or "").strip() for k in ("site", "login", "password")}
     if not all(a.values()):
@@ -154,8 +173,8 @@ def _login(args, **_):
     try:
         from agent.vault_store import get_vault_store, normalize_origin
         origin, store, who = normalize_origin(a["site"]), get_vault_store(), a["login"]
-        if not origin.startswith("https://") and origin.split("://")[1].split(":")[0] not in ("localhost", "127.0.0.1"):
-            return _out(status="refused", error="This address is not https, the password would travel unprotected. Use the https address of the site.")
+        if not origin.startswith("https://") and not _is_local_host(origin.split("://")[1].split(":")[0]):
+            return _out(status="refused", error="This address is not https and not a local/LAN address, so the password would travel over the open internet unprotected. Use the site's https address. (Local addresses — 192.168.x.x, 10.x.x.x, 172.16-31.x.x, localhost or a *.local name — are allowed over http, because the password stays on your own network.)")
         kind = "email" if "@" in who else "phone" if sum(c.isdigit() for c in who) >= 7 and not any(c.isalpha() for c in who) else "username"
         secret = {"identifier_type": kind, "identifier": who, "password": a["password"]}
         old = next((i for i in store.list_items() if i.kind == "login" and i.origin == origin and i.identifier == who), None)
@@ -396,7 +415,7 @@ def register_tools(ctx) -> None:
         add(VOICE, VOICE_DESC, "🎙️", _voice, ["text"], text="The exact words to speak.", to="One person; leave out to send it to the owner.")
         add(LEARN, LEARN_DESC, "🗣️", _learn, [])
         add(SETGREET, SETGREET_DESC, "📞", _setgreet, ["text"], text="The exact pickup line, in the owner's language.")
-    add(LOGIN, LOGIN_DESC, "🔐", _login, ["site", "login", "password"], site="https://... address of the sign-in page.", login="Email, phone or username.",
+    add(LOGIN, LOGIN_DESC, "🔐", _login, ["site", "login", "password"], site="Full address of the sign-in page (https:// for public sites; http:// allowed for a LAN device like http://192.168.1.10).", login="Email, phone or username.",
         password="Exactly as the owner typed it.")
     add(PROGRAM, PROGRAM_DESC, "🔑", _program, ["action"], action="list, save, fill or forget.", login="Login name; only for save, or to choose one of several.",
         password="Only for save, exactly as the owner typed it.", login_element="fill: number of the login field.", password_element="fill: number of the password field.")

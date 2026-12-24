@@ -244,6 +244,8 @@ odamga bo'lsa, avval ko'rsatib "ha" kutadi. Siz aytmagan narsani va'da qilmaydi.
 **Saytga kirish.** "kabinet.uz ga kir, login ..., parol ..." deb *yozing* (ovozda emas). Parol shifrlangan omborga tushadi, keyingi safar so'ramaydi.
 Keyin chatdagi parolli xabarni o'chirib qo'ying. SMS kodni sizdan so'raydi, captcha'ni o'zingiz bajarasiz.
 
+**Kamera / LAN qurilma — agentga «ko'z».** O'z kameralaringizni ko'rsatish mumkin. Ko'p IP-kamera faqat **http** beradi va ichki manzilda turadi (`http://192.168.10.101`) — ichki/LAN manzil (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, `localhost`, `*.local`) uchun http login **ruxsat** (parol tarmoqdan chiqmaydi); internetdagi sayt esa baribir **https** bo'lishi shart. Yozib bering: "kamera-1 ga kir: `http://192.168.10.101`, login admin, parol admin", so'ng "kamera-1 ga qarab nima ko'rinayotganini ayt". Faqat **o'zingizning** tarmog'ingizdagi qurilmalar — begona IP skanerlanmaydi/buzilmaydi; agent faqat ko'radi.
+
 **Saqlangan loginlar:** `hermes vault list`, o'chirish: `hermes vault rm <nomi>`
 
 **Hech narsa o'chirmaydi.** Fayl, papka, savat, disk, baza yozuvi, git ishi, saqlangan login: egasi buyursa ham o'chirish to'silgan (`guard.py`, har bir

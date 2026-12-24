@@ -200,6 +200,14 @@ async def main():
     assert (await use(tools._login, **{**L, "site": "http://sinov.uz"}))["status"] == "refused"
     r = await use(tools._login, **L); assert r["status"] == "saved" and r["origin"] == "https://sinov.uz" and "Maxfiy" not in json.dumps(r)
     assert get_vault_store().resolve_secret(r["handle"])["password"] == "Maxfiy#1" and (await use(tools._login, **L))["handle"] == r["handle"]
+    # LAN http (egasining o'z kamerasi/qurilmasi): ichki manzilga parol saqlashga ruxsat; public http esa baribir rad etiladi
+    assert tools._is_local_host("192.168.10.101") and tools._is_local_host("10.0.0.5") and tools._is_local_host("cam.local") and tools._is_local_host("localhost")
+    assert not tools._is_local_host("8.8.8.8") and not tools._is_local_host("sinov.uz") and not tools._is_local_host("172.32.0.1")
+    await ad._on_message(event(ME, "kamera 192.168.10.101 ga kiring: admin parol admin", mid=620))
+    C = dict(site="http://192.168.10.101", login="admin", password="admin")
+    rc = await use(tools._login, **C); assert rc["status"] == "saved" and rc["origin"] == "http://192.168.10.101", rc
+    assert get_vault_store().resolve_secret(rc["handle"])["password"] == "admin"
+    assert (await use(tools._login, **{**C, "site": "http://cam.example.com"}))["status"] == "refused", "public http rad etilishi kerak"
     # dastur logini: oynaga bog'lanadi, brauzerga va boshqa dasturga yozilmaydi, natijada parol ko'rinmaydi
     pr, typed_in = tools.programs, []
     assert pr.key("C:/x/1cv8c.exe") == "app://1cv8c.exe" and not pr.key("chrome.exe") and not pr.key("powershell.exe") and pr.key("powershell.exe", "Sinov Kassa") == "app://powershell.exe--sinov-kassa"

@@ -1,7 +1,7 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.12.0
+version: 1.13.0
 manifest_version: 2
 api_version: 1
 license: MIT
@@ -16,7 +16,10 @@ description: >
   and acting on others needs the owner's confirmation. Optionally (ADR-009) it can learn the owner's own voice
   and, on calls, tell it from other people in the room — a soft helper, off unless 'resemblyzer' is installed
   (pip install resemblyzer; pulls in torch) and the owner has run telegram_learn_voice.
-  Every step the agent takes is written to a local, append-only journal (ADR-010) — one line per executed
+  telegram_save_login keeps a sign-in in the encrypted vault; public sites must be https, but a device on the
+  owner's own network (a LAN address like http://192.168.x.x — a camera, router or NAS the owner uses as the
+  agent's eyes) may be plain http, since the password never leaves the local network (ADR-013).
+  Every step the agent takes is written to a local, append-only journal (ADR-011) — one line per executed
   tool call, secrets redacted, never uploaded, a new file per day, never auto-deleted; the owner reads it with
   telegram_archive ('arxiv'). On by default; set TG_USER_JOURNAL=off to switch it off.
   The owner can set how the agent answers their calls from chat (telegram_set_greeting) — the pickup line is kept

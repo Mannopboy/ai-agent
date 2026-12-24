@@ -212,6 +212,22 @@ So'ng userbotga **10–15 soniyalik ovozli xabar** yuboring va Telegram'da `ovoz
 
 ---
 
+## 10. Kamera / LAN qurilma — agentga «ko'z» (ikkala rejim)
+
+Agentga **o'z kameralaringizni** (yoki router, NAS kabi ichki qurilmalarni) ko'rsatib, «ko'z» bera olasiz. Ko'p IP-kamera faqat **http** beradi va ichki manzilda turadi (`http://192.168.10.101`). Oldin seyf http manzilga parol saqlashni rad etardi; endi **ichki/LAN manzil** (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, `localhost`, `*.local`) uchun http **ruxsat** — chunki parol tarmog'ingizdan chiqmaydi. **Internetdagi (public)** sayt esa baribir **https** bo'lishi shart.
+
+Qanday ishlatish (Telegram'da, **yozib**):
+
+1. «**kamera-1 ga kiring: `http://192.168.10.101`, login `admin`, parol `admin`**» → agent login'ni shifrlangan omborga saqlaydi.
+2. «**kamera-1 ga qarab, nima ko'rinayotganini ayt**» → agent sahifani ochadi, saqlangan login bilan kiradi va tasvirni ko'rib aytadi.
+3. kamera-2, kamera-3 uchun ham shunday (har birini bir marta kiritasiz).
+
+- ⚠️ Faqat **o'zingizning** tarmog'ingizdagi, **o'zingizniki** qurilmalar — begona IP skanerlanmaydi, buzib kirilmaydi.
+- ❗ Login-parolni **yozib** bering (ovozda emas) — faqat egasi yozgan login qabul qilinadi.
+- Chegara o'sha: agent faqat **ko'radi**; kamera sozlamasiga tegmaydi, tasvirni boshqa birovga uzatmaydi.
+
+---
+
 ## Muhim qoidalar (ikkala rejim)
 
 - **Hech narsa o'chirmaydi** — egasi buyursa ham: fayl, savat, baza, saqlangan login (`guard.py`). Ko'chirish mumkin.
