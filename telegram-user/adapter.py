@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -1135,6 +1136,15 @@ class TelegramUserAdapter(BasePlatformAdapter):
             self._asked.add(target)
             # the one exception: permission for a risky command, since speech recognition can mix up yes and no
             self._phone.say(target, "Buning uchun ruxsat kerak. Yozib yubordim, Telegramda yes yoki no deb javob bering.")
+        # Hermes' own status lines about itself (self-improvement, memory, skills,
+        # context, progress) must not reach the owner's chat either — the owner asked
+        # for none of this noise, and it leaks internals (ADR-012/ADR-014). Set
+        # TG_USER_SHOW_NOTICES=1 to deliver them again.
+        if ("/approve" not in content and not (metadata or {}).get("notify")
+                and human.is_system_notice(content)
+                and os.getenv("TG_USER_SHOW_NOTICES", "").strip().lower() not in ("1", "true", "yes", "on")):
+            logger.info("[%s] Dropped service notice (chat): %s", self.name, content[:120])
+            return SendResult(success=True)
         return await self._write(chat_id, content)
 
     async def _write(self, chat_id: str, content: str) -> SendResult:

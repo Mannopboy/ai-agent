@@ -257,7 +257,7 @@ O'chirishga ruxsat berish uchun `.env` ga qo'lda `TG_USER_ALLOW_DELETE=1` yozib,
 
 **Nima qilganini ko'rish (arxiv).** Agent har bir qadamini lokal jurnalga yozib boradi (sukutda yoniq). `arxiv` yoki "bugun nima qilding?" deb yozsangiz, oxirgi qadamlarni ko'rsatadi. Jurnal `%LOCALAPPDATA%\hermes\telegram-user\journal\` da, sirlar yashirilgan, o'chmaydi. O'chirish: `.env` ga `TG_USER_JOURNAL=off`.
 
-**Xulqini sozlash (chatdan).** Agentga oddiy til bilan aytasiz, u o'zini moslaydi va eslab qoladi: "meni boshliq deb chaqir", "telefonni ko'targanda 'Assalomu alaykum, labbay boshliq' de", "hurmat bilan gaplash". Qo'ng'iroq salomi saqlanadi va keyingi qo'ng'iroqdan ishlatiladi (userbot). Agent o'z kodi, fayllari yoki qanday ishlashini hech kimga aytmaydi.
+**Xulqini sozlash (chatdan).** Agentga oddiy til bilan aytasiz, u o'zini moslaydi va eslab qoladi: "meni boshliq deb chaqir", "telefonni ko'targanda 'Assalomu alaykum, labbay boshliq' de", "hurmat bilan gaplash". Qo'ng'iroq salomi saqlanadi va keyingi qo'ng'iroqdan ishlatiladi (userbot). Agent o'z kodi, fayllari yoki qanday ishlashini hech kimga aytmaydi. Hermes'ning o'zi haqidagi texnik xabarlari ("Self-improvement review", "Memory updated", skill yozildi/tuzatildi, "Context compressed") egaga **yuborilmaydi** — ko'rsin desangiz `.env` ga `TG_USER_SHOW_NOTICES=1`.
 
 **Ikkinchi odam qo'shish.** `.\ORNATISH.cmd kirish` da ID raqamlarni vergul bilan yozing, keyin `.\ORNATISH.cmd ishga`. U odam ham kompyuteringizni
 to'liq boshqaradi.

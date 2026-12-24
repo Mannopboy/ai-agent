@@ -157,6 +157,21 @@ async def main():
     ad._warming = False
     ad._phone = None; ad._client.sent.clear()
 
+    # chatda (qo'ng'iroqsiz) tizim notice'lari egaga BORMAYDI — self-improvement, memory, skill, context
+    for note in ("\U0001F4BE Self-improvement review: Skill 'telegram-owner-assistant' written (references/camera-search.md)",
+                 "\U0001F4BE Memory updated", "Context compressed", "Steered into current run (iteration 2/90)."):
+        await ad.send(str(ME), note)
+    assert ad._client.sent == [], f"tizim notice'lari chatga ketmasligi kerak: {ad._client.sent}"
+    await ad.send(str(ME), "Yubordim, boshliq."); assert ad._client.sent == [(ME, "Yubordim, boshliq.")], "haqiqiy javob boradi"
+    await ad.send(str(ME), "git pull && npm install"); assert ad._client.sent[-1] == (ME, "git pull && npm install"), "inglizcha buyruq javobi o'chmasin"
+    import os as _os3  # TG_USER_SHOW_NOTICES=1 bo'lsa — eski xulq (notice ko'rinadi)
+    _os3.environ["TG_USER_SHOW_NOTICES"] = "1"; ad._client.sent.clear()
+    try:
+        await ad.send(str(ME), "\U0001F4BE Memory updated"); assert ad._client.sent == [(ME, "\U0001F4BE Memory updated")], "flag bilan ko'rinadi"
+    finally:
+        _os3.environ.pop("TG_USER_SHOW_NOTICES", None)
+    ad._client.sent.clear()
+
     # kontaktga yozish: vosita boshqa oqimdan chaqiriladi (agent kabi)
     import json
     tools = sys.modules[type(ad).__module__].tools; Person = tools and sys.modules[type(ad).__module__].contacts.Person

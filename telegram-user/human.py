@@ -167,6 +167,24 @@ def is_notice(text: str) -> bool:
     return not is_uzbek(text) and any(w in _SERVICE or w in _ENGLISH for w in re.findall(r"[a-z']+", (text or "").lower()))
 
 
+# Hermes' own status lines about itself (self-improvement, memory, skills, context,
+# steering, progress). Strict markers only, so an ordinary English reply the owner
+# actually asked for (a command, a snippet) is NOT caught — these may be dropped from
+# the chat entirely, not just silenced on a call. ADR-012/ADR-014.
+_NOTICE_PHRASES = ("self-improvement", "self improvement", "memory updated", "memory saved",
+                   "context compress", "context compaction", "steered into", "still working",
+                   "profile saved", "profile updated", "background task", "reviewed itself")
+
+
+def is_system_notice(text: str) -> bool:
+    if "\U0001F4BE" in (text or ""):          # 💾 prefixes Hermes "saved internal state" lines
+        return True
+    if is_uzbek(text):
+        return False
+    t = (text or "").lower()
+    return any(p in t for p in _NOTICE_PHRASES) or bool(re.search(r"skill '[^']+' (written|patched|created|updated|learned)", t))
+
+
 def speakable(text: str, limit: int = SPEECH_LIMIT) -> str:
     """Written reply -> something a voice can read: no markdown, links, code or emoji; symbols as words."""
     t = re.sub(r"```.*?```", " ", text or "", flags=re.S)

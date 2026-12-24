@@ -243,6 +243,7 @@ Qanday ishlatish (Telegram'da, **yozib**):
 - **Har bir qadam jurnali** — agent qilgan har bir ish lokal jurnalga yoziladi (sukutda yoniq). Telegram'da **`arxiv`** deb yozsangiz (yoki «bugun nima qilding?») oxirgi qadamlarni ko'rsatadi. Lokal (`…\hermes\telegram-user\journal\`), sirlar yashirilgan, hech narsa o'chmaydi. O'chirish: `.env` ga `TG_USER_JOURNAL=off`.
 - **Xulqini chatdan sozlash** — agentga oddiy til bilan aytasiz, u o'zini moslaydi va eslab qoladi: «meni **boshliq** deb chaqir», «telefonni ko'targanda **'Assalomu alaykum, labbay boshliq'** de», «hurmat bilan gaplash». Qo'ng'iroq salomi saqlanadi va keyingi qo'ng'iroqdan aynan shunday aytiladi (👤 userbot).
 - **Ichki ma'lumot sirlanadi** — agent o'z kodi, fayllari, serveri yoki qanday ishlashini hech kimga (egaga ham) aytmaydi; biror narsani qila olmasa, oddiy til bilan tushuntiradi.
+- **Tizim xabarlari ko'rinmaydi** — Hermes'ning o'zi haqidagi texnik xabarlari («Self-improvement review», «Memory updated», skill yozildi/tuzatildi, «Context compressed» va h.k.) egaga **yuborilmaydi** (shovqin + ichki ma'lumot). Ko'rsin desangiz: `.env` ga `TG_USER_SHOW_NOTICES=1`.
 
 Rejimni keyin almashtirish: `.\ORNATISH.cmd kirish` ni qayta ishga tushiring (boshqa rejimni tanlang), so'ng `.\ORNATISH.cmd ishga`.
 
