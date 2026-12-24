@@ -226,6 +226,12 @@ Qanday ishlatish (Telegram'da, **yozib**):
 - ❗ Login-parolni **yozib** bering (ovozda emas) — faqat egasi yozgan login qabul qilinadi.
 - Chegara o'sha: agent faqat **ko'radi**; kamera sozlamasiga tegmaydi, tasvirni boshqa birovga uzatmaydi.
 
+> **Internetdagi http saytlar ham kerakmi?** Ichki (LAN) manzillar yuqoridagidek **sukutda** ishlaydi. Internetdagi (public) `http://` saytga ham kirsin desangiz — `%LOCALAPPDATA%\hermes\.env` ga bitta qator qo'shing:
+> ```
+> TG_USER_ALLOW_HTTP_LOGIN=1
+> ```
+> Shundan so'ng agent **har qanday** saytga (http/https farqisiz) kira oladi. ⚠️ Eslatma: internetda `http` parolni **ochiq** uzatadi (yo'ldagi birov o'qishi mumkin) — shuning uchun bu sukutda o'chiq. Yoqish — sizning ixtiyoringiz.
+
 ---
 
 ## Muhim qoidalar (ikkala rejim)

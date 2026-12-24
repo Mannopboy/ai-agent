@@ -40,8 +40,9 @@ POST_DESC = ("Post a text message to ONE group or channel this account is in, on
 LOGIN = "telegram_save_login"
 LOGIN_DESC = ("Keep a website login the owner has just written in this chat in the encrypted vault on this computer, so that browser_vault action=fill can "
               "sign in with it. Use it when the owner gives a login and password and wants to be signed in. `site` is the full address of the "
-              "page that shows the password field; it must be the real site the owner named. Public sites must be https; a device on the owner's own "
-              "network (a LAN address like http://192.168.x.x or http://10.x.x.x, a camera, router or NAS) may be plain http. Only a login the owner typed in this chat is accepted. "
+              "page that shows the password field; it must be the real site the owner named. Public sites default to https; a device on the owner's own "
+              "network (a LAN address like http://192.168.x.x or http://10.x.x.x, a camera, router or NAS) may be plain http. The owner can allow http on public "
+              "sites too by setting TG_USER_ALLOW_HTTP_LOGIN=1. Only a login the owner typed in this chat is accepted. "
               "After it: browser_vault fill with the returned handle, then submit the form. Not for desktop programs.")
 PROGRAM = "telegram_program_login"
 PROGRAM_DESC = ("Sign in to a desktop program on this computer with a login kept in the encrypted vault; the password is typed for you and never shown. "
@@ -160,6 +161,15 @@ def _is_local_host(host: str) -> bool:
     return ip.is_private or ip.is_loopback or ip.is_link_local
 
 
+def _http_login_allowed() -> bool:
+    """Owner opt-in: with TG_USER_ALLOW_HTTP_LOGIN=1 a login may be saved for ANY
+    http address, public sites included. Off by default, because on a public site
+    http sends the password in cleartext over the internet. LAN/local http is
+    always allowed (see _is_local_host), with or without this flag."""
+    import os
+    return os.getenv("TG_USER_ALLOW_HTTP_LOGIN", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _login(args, **_):
     a = {k: str((args or {}).get(k) or "").strip() for k in ("site", "login", "password")}
     if not all(a.values()):
@@ -173,8 +183,8 @@ def _login(args, **_):
     try:
         from agent.vault_store import get_vault_store, normalize_origin
         origin, store, who = normalize_origin(a["site"]), get_vault_store(), a["login"]
-        if not origin.startswith("https://") and not _is_local_host(origin.split("://")[1].split(":")[0]):
-            return _out(status="refused", error="This address is not https and not a local/LAN address, so the password would travel over the open internet unprotected. Use the site's https address. (Local addresses — 192.168.x.x, 10.x.x.x, 172.16-31.x.x, localhost or a *.local name — are allowed over http, because the password stays on your own network.)")
+        if not origin.startswith("https://") and not _is_local_host(origin.split("://")[1].split(":")[0]) and not _http_login_allowed():
+            return _out(status="refused", error="This is a public http address, so the password would travel over the open internet in the clear — anyone on the path could read it. Prefer the site's https address. Local/LAN addresses (192.168.x.x, 10.x.x.x, localhost, *.local) already work over http. To let http sign-in work on public sites too, the owner adds TG_USER_ALLOW_HTTP_LOGIN=1 to the .env; then http works everywhere.")
         kind = "email" if "@" in who else "phone" if sum(c.isdigit() for c in who) >= 7 and not any(c.isalpha() for c in who) else "username"
         secret = {"identifier_type": kind, "identifier": who, "password": a["password"]}
         old = next((i for i in store.list_items() if i.kind == "login" and i.origin == origin and i.identifier == who), None)

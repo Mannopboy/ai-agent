@@ -208,6 +208,13 @@ async def main():
     rc = await use(tools._login, **C); assert rc["status"] == "saved" and rc["origin"] == "http://192.168.10.101", rc
     assert get_vault_store().resolve_secret(rc["handle"])["password"] == "admin"
     assert (await use(tools._login, **{**C, "site": "http://cam.example.com"}))["status"] == "refused", "public http rad etilishi kerak"
+    import os as _os2  # egasi yoqsa (TG_USER_ALLOW_HTTP_LOGIN=1) — public http ham ruxsat
+    _os2.environ["TG_USER_ALLOW_HTTP_LOGIN"] = "1"
+    try:
+        assert (await use(tools._login, **{**C, "site": "http://cam.example.com"}))["status"] == "saved", "flag bilan public http ruxsat"
+    finally:
+        _os2.environ.pop("TG_USER_ALLOW_HTTP_LOGIN", None)
+    assert (await use(tools._login, **{**C, "site": "http://cam2.example.com"}))["status"] == "refused", "flag o'chsa yana rad"
     # dastur logini: oynaga bog'lanadi, brauzerga va boshqa dasturga yozilmaydi, natijada parol ko'rinmaydi
     pr, typed_in = tools.programs, []
     assert pr.key("C:/x/1cv8c.exe") == "app://1cv8c.exe" and not pr.key("chrome.exe") and not pr.key("powershell.exe") and pr.key("powershell.exe", "Sinov Kassa") == "app://powershell.exe--sinov-kassa"

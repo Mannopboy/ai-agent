@@ -1,7 +1,7 @@
 name: telegram-user
 label: Telegram (user account)
 kind: platform
-version: 1.13.0
+version: 1.14.0
 manifest_version: 2
 api_version: 1
 license: MIT
@@ -18,7 +18,8 @@ description: >
   (pip install resemblyzer; pulls in torch) and the owner has run telegram_learn_voice.
   telegram_save_login keeps a sign-in in the encrypted vault; public sites must be https, but a device on the
   owner's own network (a LAN address like http://192.168.x.x — a camera, router or NAS the owner uses as the
-  agent's eyes) may be plain http, since the password never leaves the local network (ADR-013).
+  agent's eyes) may be plain http, since the password never leaves the local network (ADR-013). Public sites
+  default to https; the owner can allow http on public sites too by setting TG_USER_ALLOW_HTTP_LOGIN=1.
   Every step the agent takes is written to a local, append-only journal (ADR-011) — one line per executed
   tool call, secrets redacted, never uploaded, a new file per day, never auto-deleted; the owner reads it with
   telegram_archive ('arxiv'). On by default; set TG_USER_JOURNAL=off to switch it off.
@@ -94,6 +95,10 @@ optional_env:
     prompt: "Voiceprint 'other' threshold"
     password: false
   - name: TG_USER_JOURNAL
-    description: "Step journal (ADR-010): on by default; set to 'off' to stop recording the agent's steps"
+    description: "Step journal (ADR-011): on by default; set to 'off' to stop recording the agent's steps"
     prompt: "Journal (on/off)"
+    password: false
+  - name: TG_USER_ALLOW_HTTP_LOGIN
+    description: "Allow telegram_save_login for public http sites too (ADR-013): set to '1' to accept any http address, not just LAN/local. Off by default — a public http login sends the password in the clear."
+    prompt: "Allow http login on public sites (1/off)"
     password: false
